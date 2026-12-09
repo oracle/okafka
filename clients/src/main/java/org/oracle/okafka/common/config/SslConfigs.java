@@ -32,6 +32,9 @@ package org.oracle.okafka.common.config;
 import org.apache.kafka.common.config.ConfigDef;
 import org.apache.kafka.common.config.ConfigDef.Importance;
 
+/**
+ * Defines configuration keys for secure client connections.
+ */
 public class SslConfigs extends org.apache.kafka.common.config.SslConfigs {
     /*
      * NOTE: DO NOT CHANGE EITHER CONFIG NAMES AS THESE ARE PART OF THE PUBLIC API AND CHANGE WILL BREAK USER CODE.

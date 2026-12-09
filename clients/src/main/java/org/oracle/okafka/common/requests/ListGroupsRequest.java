@@ -4,6 +4,9 @@ import org.oracle.okafka.common.protocol.ApiKeys;
 import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 
+/**
+ * Represents an internal request for consumer group information.
+ */
 public class ListGroupsRequest extends AbstractRequest {
 	
 	public static class Builder extends AbstractRequest.Builder<ListGroupsRequest> {

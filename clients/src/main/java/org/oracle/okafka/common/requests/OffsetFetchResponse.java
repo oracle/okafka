@@ -8,6 +8,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries the results of a committed-offset lookup.
+ */
 public class OffsetFetchResponse extends AbstractResponse {
 	
 	private final Map<String,Map<TopicPartition, PartitionOffsetData>> offsetFetchResponseMap;

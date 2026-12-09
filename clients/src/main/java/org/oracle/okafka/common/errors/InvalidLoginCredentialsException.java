@@ -11,7 +11,7 @@ package org.oracle.okafka.common.errors;
 import org.oracle.okafka.common.AQException;
 
 /** 
- * This exception indicates that user provided invalid login details.
+ * Indicates invalid database authentication or connection details.
  * 
  * @author srkarre
  *

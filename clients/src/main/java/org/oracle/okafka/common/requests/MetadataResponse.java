@@ -45,6 +45,9 @@ import org.apache.kafka.common.config.AbstractConfig;
 import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.protocol.Errors;
 
+/**
+ * Carries database cluster metadata and any topic lookup errors.
+ */
 public class MetadataResponse extends AbstractResponse {
 	private final String clusterId;
 	private final List<Node> nodes;

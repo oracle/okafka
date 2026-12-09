@@ -17,6 +17,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries the consumed offsets and database nodes involved in a consumer commit.
+ */
 public class CommitRequest extends AbstractRequest {
 public static class Builder extends AbstractRequest.Builder<CommitRequest>  {
 		

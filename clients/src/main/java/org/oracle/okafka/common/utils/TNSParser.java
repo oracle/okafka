@@ -16,6 +16,9 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.Stack;
 import java.util.StringTokenizer;
+/**
+ * Reads connection descriptors keyed by alias from a TNS names file.
+ */
 public class TNSParser {
 	private final AbstractConfig configs;
 	private String fileStr ;

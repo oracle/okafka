@@ -18,6 +18,9 @@ import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.protocol.Errors;
 
+/**
+ * Reports the results of committing consumer work on database sessions.
+ */
 public class CommitResponse extends AbstractResponse {
 
 	private final boolean error;

@@ -7,6 +7,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
 
+/**
+ * Carries requested partition counts keyed by topic.
+ */
 public class CreatePartitionsRequest extends AbstractRequest {
 	
 	private final Map<String, NewPartitions> newPartitions;

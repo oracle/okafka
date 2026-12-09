@@ -5,9 +5,9 @@
 
 This distribution contains Java source code to provide Kafka Java client compatibility to Oracle Transactional Event Queues. Some Kafka Java producer and consumer applications can migrate seamlessly to Oracle Transactional Event Queues for scalable event streaming directly built into the Oracle Database.
 
-You need to have [Gradle 7.3 or above](http://www.gradle.org/installation) and [Java](http://www.oracle.com/technetwork/java/javase/downloads/index.html) installed.
+You need to have [Java](http://www.oracle.com/technetwork/java/javase/downloads/index.html) installed. Use the Gradle wrapper included in this repository; a separate Gradle installation is not required.
 
-This distribution contains version 23.8.0.0 of the `Kafka Java Client for Oracle Transactional Event Queues` project. It will be referred as OKafka-23.8.0.0 henceforth. This is tested with JDK 11.0.22, but we recommend using the latest version.
+This distribution contains version 23.27.1.0 of the `Kafka Java Client for Oracle Transactional Event Queues` project. It will be referred as OKafka-23.27.1.0 henceforth. This is tested with JDK 11.0.22, but we recommend using the latest version.
 
 The Kafka Java Client works with Oracle Database 23ai Free version as well as Oracle Database 23ai available on Oracle Autonomous Cloud platform.
 
@@ -20,7 +20,7 @@ A database user should be created and should be granted the privileges mentioned
 To run `OKafka application` against Oracle Database, a database user must be created and must be granted below privileges.
 
 ```roomsql
-create user <user> identified by <password>
+create user <user> identified by <password>;
 
 GRANT AQ_USER_ROLE to user;
 GRANT CONNECT, RESOURCE, unlimited tablespace to user;
@@ -93,8 +93,8 @@ oracle.net.tns_admin = "location of ojdbc.properties file"
 `ojdbc.properties` file must have below properties
 
 ```text
-user(in lowercase)=DatabaseUserName
-password(in lowercase)=Password
+user=DatabaseUserName
+password=Password
 ```
 
 2.SSL: This protocol requires that, while connecting to Oracle Database, the JDBC driver authenticates database user using Oracle Wallet or Java KeyStore(JKS) files. This protocol is typically used to o connect to Oracle database 23ai instance in Oracle Autonomous cloud. To use this protocol `Okafka` application must specify following properties.
@@ -128,14 +128,13 @@ You can get a detailed description of the Producer, Consumer and Administration 
 
 ### Building okafka.jar
 
-Simplest way to build the `okafka.jar` file is by using Gradle build tool.
-This distribution contains gradle build files which will work for Gradle 7.3 or higher.
+The simplest way to build the `okafka.jar` file is by using the included Gradle wrapper. Run the following commands from the repository root; on Windows, use `.\gradlew.bat` instead of `./gradlew`.
 
 ```shell
-./gradle jar
+./gradlew jar
 ```
 
-This generates `okafka-23.8.0.0.jar` in `okafka_source_dir/clients/build/libs`.
+This generates `okafka-23.27.1.0.jar` in `okafka_source_dir/clients/build/libs`.
 
 **Project Dependency:**
 
@@ -156,10 +155,10 @@ All these jars are downloaded from Maven Repository during gradle build.
 To build the `okafka.jar` file which includes all the dependent jar files in itself.
 
 ```shell
-./gradle fullJar 
+./gradlew fullJar
 ```
 
-This generates `okafka-full-23.8.0.0.jar` in `okafka_source_dir/clients/build/libs`.
+This generates `okafka-23.27.1.0-full.jar` in `okafka_source_dir/clients/build/libs`.
 
 ### Gradle build and test commands
 
@@ -187,7 +186,7 @@ On Windows, run these commands from the repository root:
 .\gradlew.bat :clients:integrationTest --tests org.oracle.okafka.tests.SimpleOkafkaAdmin --rerun-tasks --console=plain
 
 # Run one OKafka integration test method
-.\gradlew.bat :clients:integrationTest --tests org.oracle.okafka.tests.SimpleOkafkaAdmin.AdminTest --rerun-tasks --console=plain
+.\gradlew.bat :clients:integrationTest --tests org.oracle.okafka.tests.SimpleOkafkaAdmin.simpleOkafkaAdminTest --rerun-tasks --console=plain
 
 # Run the explicit TestRunner suite, which prints pass/fail stats class by class
 .\gradlew.bat :clients:runIntegrationTestSuite --console=plain
@@ -215,13 +214,13 @@ Repository contains 2 common OKafka application examples in `examples` folder.
 Produces 10 messages into TxEQ topic.
 
 `2. ConsumerOKafka.java`
-Consumes 10 messages from TxEQ topic.
+Continuously consumes messages from the configured TxEQ topic.
 
 ## Kafka Java Client APIs supported
 
 For detailed documentation of OKafka please refer to [Kafka API for Oracle Transactional Event Queues](https://docs.oracle.com/en/database/oracle/oracle-database/23/adque/Kafka_cient_interface_TEQ.html) documentation.
 
-For list of APIs supported with Oracle 23.8.0.0 version of OKafka please refer to [OKafka 23ai javadoc](https://docs.oracle.com/en/database/oracle/oracle-database/23/okjdc/). 
+For the list of supported APIs, see the generated Javadoc or the [OKafka 23ai javadoc](https://docs.oracle.com/en/database/oracle/oracle-database/23/okjdc/).
 
 ## Contributing
 

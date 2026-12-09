@@ -24,6 +24,9 @@
 
 package org.oracle.okafka.common;
 
+/**
+ * Identifies an Oracle database endpoint and its instance, service, and user.
+ */
 public class Node  extends org.apache.kafka.common.Node{
 	private static final Node NO_NODE = new Node(-1, "", -1, "", "");
 	public static final String NODE_ID_STRING_PREFIX = "INSTANCE_";

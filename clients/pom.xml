@@ -4,7 +4,7 @@
 
     <groupId>com.oracle.database.messaging</groupId>
     <artifactId>okafka</artifactId>
-    <version>23.4.0.0</version>
+    <version>23.27.1.0</version>
     
     <packaging>jar</packaging>
 

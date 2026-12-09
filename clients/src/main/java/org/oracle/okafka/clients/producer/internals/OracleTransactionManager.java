@@ -24,6 +24,9 @@ import org.apache.kafka.common.utils.LogContext;
 import org.oracle.okafka.common.utils.ConnectionUtils;
 import org.slf4j.Logger;
 
+/**
+ * Manages the JDBC transaction and publish state for a transactional producer.
+ */
 public class OracleTransactionManager {
 	
 	enum TransactionState

@@ -31,6 +31,9 @@ import java.util.Set;
  * A thread-safe helper class to hold batches that haven't been acknowledged yet (including those
  * which have and have not been sent).
  */
+/**
+ * Tracks producer batches that have not yet completed.
+ */
 class IncompleteBatches {
     private final Set<ProducerBatch> incomplete;
 

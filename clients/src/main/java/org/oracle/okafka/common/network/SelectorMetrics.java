@@ -22,6 +22,10 @@ import org.apache.kafka.common.metrics.stats.SampledStat;
 import org.apache.kafka.common.metrics.stats.WindowedCount;
 import org.oracle.okafka.common.Node;
 
+/**
+ * Records logical request and response activity and, where available, JDBC byte counts.
+ * Byte counts describe measured database traffic, not Kafka protocol frames.
+ */
 public class SelectorMetrics {
 
 	private final Metrics metrics;
@@ -187,6 +191,13 @@ public class SelectorMetrics {
 		recordRequestBytes(connectionId, totalBytes, currentTimeMs);
 	}
 
+	/**
+	 * Records a measured request size and outgoing traffic, without counting a request.
+	 *
+	 * @param connectionId connection ID, or an empty string for client metrics only
+	 * @param totalBytes bytes sent during the measured operation
+	 * @param currentTimeMs sample time in milliseconds
+	 */
 	public void recordRequestBytes(String connectionId, long totalBytes, long currentTimeMs) {
 		requestSizes.record(totalBytes, currentTimeMs, false);
 		bytesSent.record(totalBytes, currentTimeMs, false);
@@ -222,6 +233,13 @@ public class SelectorMetrics {
         }
     }
 
+	/**
+	 * Records incoming traffic without counting a completed response.
+	 *
+	 * @param connectionId connection ID, or an empty string for client metrics only
+	 * @param totalBytes bytes received during the measured operation
+	 * @param currentTimeMs sample time in milliseconds
+	 */
 	public void recordResponseBytes(String connectionId, long totalBytes, long currentTimeMs) {
 		bytesReceived.record(totalBytes, currentTimeMs, false);
 		if (!connectionId.isEmpty()) {
