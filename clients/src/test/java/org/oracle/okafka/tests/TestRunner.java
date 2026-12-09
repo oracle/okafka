@@ -15,7 +15,8 @@ public class TestRunner {
 			OkafkaUnsubscribe.class, OkafkaOffsetsForTimes.class,
 			OkafkaPartitionsFor.class, OkafkaPosition.class, OkafkaConsumerOffsetsLifecycle.class,
 			OkafkaTransactionalProducerConsumer.class, ListConsumerGroups.class, ListConsumerGroupOffsets.class,
-			DeleteConsumerGroups.class, ProducerMetricsTest.class, ConsumerMetricsTest.class };
+			DeleteConsumerGroups.class, ProducerMetricsTest.class, ConsumerMetricsTest.class,
+			OkafkaExpiration.class, OkafkaConsumerInterceptorTest.class };
 
 	public static void main(String[] args) {
 		int totalRun = 0;

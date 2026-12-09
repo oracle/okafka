@@ -7,6 +7,9 @@ import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.internals.SessionData;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries partition assignment information for synchronizing group members.
+ */
 public class SyncGroupRequest extends AbstractRequest {
 	public static class Builder extends AbstractRequest.Builder<SyncGroupRequest> {
     	private List<SessionData> sessionData;

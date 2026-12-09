@@ -17,6 +17,9 @@ import org.oracle.okafka.common.requests.MetadataRequest;
 import org.oracle.okafka.common.requests.MetadataResponse;
 import org.slf4j.Logger;
 
+/**
+ * Requests topic and partition metadata on behalf of the consumer.
+ */
 public class TopicMetadataFetcher {
 	private final Logger log;
 	private final ConsumerNetworkClient client;

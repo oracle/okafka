@@ -15,6 +15,9 @@ import java.util.Set;
 
 import org.apache.kafka.common.MetricNameTemplate;
 
+/**
+ * Defines metric names and tags for consumer fetch activity.
+ */
 public class FetchMetricsRegistry {
 
     public MetricNameTemplate fetchSizeAvg;

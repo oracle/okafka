@@ -17,11 +17,13 @@ public final class OKafkaHeaders {
     private OKafkaHeaders() { }
 
     /**
-     * Creates a relative message lifetime header. Positive lifetimes are rounded up
-     * to whole seconds when sent to AQ. This does not change topic retention.
+     * Creates a header carrying a relative lifetime in milliseconds. AQ applies the
+     * lifetime when the record is published, rounding positive values up to whole
+     * seconds without changing the header or the topic's retention policy.
      *
      * @param lifetime zero for no expiration, or a positive duration
-     * @return a header to add to a ProducerRecord
+     * @return a header to add to the producer record
+     * @throws NullPointerException if the lifetime is null
      * @throws IllegalArgumentException if negative or outside the AQ client range
      */
     public static Header timeToLive(Duration lifetime) {
@@ -49,7 +51,9 @@ public final class OKafkaHeaders {
      *
      * @param headers headers from a consumed record
      * @return the raw TTL value encoded by the producer, or -1 when absent
-     * @throws IllegalArgumentException if the TTL header is malformed or duplicated
+     * @throws NullPointerException if headers is null
+     * @throws IllegalArgumentException if a TTL header has no value or is not eight
+     *         bytes, or if another TTL header follows a decoded value other than {@code -1}
      */
     public static long timeToLive(Headers headers) {
         Objects.requireNonNull(headers, "headers");

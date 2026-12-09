@@ -3,6 +3,9 @@ package org.oracle.okafka.common.utils;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 
+/**
+ * Provides reflection helpers used by the OKafka client internals.
+ */
 public class ReflectionUtil {
 	public static <T> T createInstance(Class<T> clazz, Class<?>[] paramTypes, Object... args) {
 		T instance = null;

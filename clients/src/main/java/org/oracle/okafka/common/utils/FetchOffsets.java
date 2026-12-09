@@ -11,6 +11,9 @@ import java.time.format.DateTimeFormatter;
 
 import org.oracle.okafka.common.requests.ListOffsetsResponse.ListOffsetsPartitionResponse;
 
+/**
+ * Queries Oracle Database for the offsets associated with queue partitions.
+ */
 public class FetchOffsets {
 	
 	private static final String EARLIEST_OFFSET_PLSQL =

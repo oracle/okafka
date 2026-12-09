@@ -1700,6 +1700,15 @@ public class KafkaAdminClient extends AdminClient {
 	 * 
 	 */
 
+	/**
+	 * Creates the TxEventQ queues that back the requested topics. OKafka normalizes
+	 * topic names to uppercase for the operation and its result.
+	 *
+	 * @param newTopics topic definitions
+	 * @param options topic creation options
+	 * @return futures reporting the outcome for each topic; invalid names and
+	 *         request failures are reported through the affected futures
+	 */
 	@Override
 	public CreateTopicsResult createTopics(final Collection<NewTopic> newTopics, final CreateTopicsOptions options) {
 		final Map<String, KafkaFutureImpl<TopicMetadataAndConfig>> topicFutures = new HashMap<>(newTopics.size());
@@ -1781,6 +1790,15 @@ public class KafkaAdminClient extends AdminClient {
 		return createTopicResults;
 	}
 	
+	/**
+	 * Deletes TxEventQ-backed topics selected by name or topic ID.
+	 *
+	 * @param topics topic names or IDs
+	 * @param options topic deletion options
+	 * @return futures reporting the outcome for each requested topic
+	 * @throws IllegalArgumentException if the collection is not a supported
+	 *         topic-name or topic-ID collection
+	 */
 	@Override
 	public DeleteTopicsResult deleteTopics(final TopicCollection topics, final DeleteTopicsOptions options) {
 		if (topics instanceof TopicIdCollection)
@@ -1988,6 +2006,15 @@ public class KafkaAdminClient extends AdminClient {
 	}
 	
 	
+	/**
+	 * Looks up TxEventQ-backed topic descriptions by name or topic ID.
+	 *
+	 * @param topics topic names or IDs
+	 * @param options topic lookup options
+	 * @return futures providing the descriptions or reporting lookup failures
+	 * @throws IllegalArgumentException if the collection is not a supported
+	 *         topic-name or topic-ID collection
+	 */
 	@Override
 	public DescribeTopicsResult describeTopics(final TopicCollection topics, DescribeTopicsOptions options) {
 
@@ -2188,6 +2215,15 @@ public class KafkaAdminClient extends AdminClient {
 		return describeTopicsResult;
 	}
 	
+	/**
+	 * Looks up offsets for the requested topic partitions. Timestamp, earliest,
+	 * and maximum-timestamp specifications are translated for the database;
+	 * other specifications use the latest-offset lookup.
+	 *
+	 * @param topicPartitionOffsets offset specification for each partition
+	 * @param options lookup options
+	 * @return futures for the requested offsets
+	 */
 	@Override
 	public ListOffsetsResult listOffsets(Map<TopicPartition, OffsetSpec> topicPartitionOffsets,
 			ListOffsetsOptions options) {
@@ -2272,6 +2308,13 @@ public class KafkaAdminClient extends AdminClient {
 		return ListOffsetsRequest.LATEST_TIMESTAMP;
 	}
 	
+	/**
+	 * Requests deletion of the named consumer groups.
+	 *
+	 * @param groupIds group identifiers to delete
+	 * @param options deletion options
+	 * @return futures reporting each group's outcome
+	 */
 	@Override
 	public DeleteConsumerGroupsResult deleteConsumerGroups(Collection<String> groupIds,
 			DeleteConsumerGroupsOptions options) {
@@ -2324,6 +2367,14 @@ public class KafkaAdminClient extends AdminClient {
 		return result;
 	}
 	
+	/**
+	 * Lists consumer groups returned by the database. This implementation marks
+	 * each returned listing as {@code STABLE}; the listing does not report a
+	 * separately queried live group state.
+	 *
+	 * @param options listing options
+	 * @return a future for the group listings
+	 */
 	@Override
 	public ListConsumerGroupsResult listConsumerGroups(ListConsumerGroupsOptions options) {
 
@@ -2367,6 +2418,15 @@ public class KafkaAdminClient extends AdminClient {
 		return result;
 	}
 
+	/**
+	 * Looks up stored offsets for the requested consumer groups and partitions.
+	 * When a group's specification omits partitions, it requests all of that
+	 * group's topic partitions.
+	 *
+	 * @param groupSpecs group identifiers and requested partition specifications
+	 * @param options lookup options
+	 * @return futures for the offsets of each group
+	 */
 	@Override
 	public ListConsumerGroupOffsetsResult listConsumerGroupOffsets(Map<String, ListConsumerGroupOffsetsSpec> groupSpecs,
 			ListConsumerGroupOffsetsOptions options) {
@@ -2503,6 +2563,8 @@ public class KafkaAdminClient extends AdminClient {
 	
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeClusterResult describeCluster(DescribeClusterOptions options) {
@@ -2511,6 +2573,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeAclsResult describeAcls(final AclBindingFilter filter, DescribeAclsOptions options) {
@@ -2519,6 +2583,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public CreateAclsResult createAcls(Collection<AclBinding> acls, CreateAclsOptions options) {
@@ -2527,6 +2593,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DeleteAclsResult deleteAcls(Collection<AclBindingFilter> filters, DeleteAclsOptions options) {
@@ -2535,6 +2603,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeConfigsResult describeConfigs(Collection<ConfigResource> configResources,
@@ -2544,6 +2614,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AlterConfigsResult alterConfigs(Map<ConfigResource, Config> configs, final AlterConfigsOptions options) {
@@ -2552,6 +2624,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AlterReplicaLogDirsResult alterReplicaLogDirs(Map<TopicPartitionReplica, String> replicaAssignment,
@@ -2561,6 +2635,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeLogDirsResult describeLogDirs(Collection<Integer> brokers, DescribeLogDirsOptions options) {
@@ -2569,6 +2645,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeReplicaLogDirsResult describeReplicaLogDirs(Collection<TopicPartitionReplica> replicas,
@@ -2578,6 +2656,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DeleteRecordsResult deleteRecords(final Map<TopicPartition, RecordsToDelete> recordsToDelete,
@@ -2588,6 +2668,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public CreateDelegationTokenResult createDelegationToken(final CreateDelegationTokenOptions options) {
@@ -2596,6 +2678,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public RenewDelegationTokenResult renewDelegationToken(final byte[] hmac,
@@ -2605,6 +2689,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public ExpireDelegationTokenResult expireDelegationToken(final byte[] hmac,
@@ -2614,6 +2700,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeDelegationTokenResult describeDelegationToken(final DescribeDelegationTokenOptions options) {
@@ -2622,6 +2710,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeConsumerGroupsResult describeConsumerGroups(final Collection<String> groupIds,
@@ -2632,6 +2722,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AlterConfigsResult incrementalAlterConfigs(Map<ConfigResource, Collection<AlterConfigOp>> configs,
@@ -2641,6 +2733,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DeleteConsumerGroupOffsetsResult deleteConsumerGroupOffsets(String groupId, Set<TopicPartition> partitions,
@@ -2650,6 +2744,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public ElectLeadersResult electLeaders(ElectionType electionType, Set<TopicPartition> partitions,
@@ -2659,6 +2755,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AlterPartitionReassignmentsResult alterPartitionReassignments(
@@ -2669,6 +2767,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public ListPartitionReassignmentsResult listPartitionReassignments(Optional<Set<TopicPartition>> partitions,
@@ -2678,6 +2778,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public RemoveMembersFromConsumerGroupResult removeMembersFromConsumerGroup(String groupId,
@@ -2687,6 +2789,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AlterConsumerGroupOffsetsResult alterConsumerGroupOffsets(String groupId,
@@ -2696,6 +2800,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeClientQuotasResult describeClientQuotas(ClientQuotaFilter filter,
@@ -2705,6 +2811,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AlterClientQuotasResult alterClientQuotas(Collection<ClientQuotaAlteration> entries,
@@ -2714,6 +2822,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeUserScramCredentialsResult describeUserScramCredentials(List<String> users,
@@ -2723,6 +2833,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AlterUserScramCredentialsResult alterUserScramCredentials(List<UserScramCredentialAlteration> alterations,
@@ -2732,6 +2844,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeFeaturesResult describeFeatures(DescribeFeaturesOptions options) {
@@ -2740,6 +2854,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public UpdateFeaturesResult updateFeatures(Map<String, FeatureUpdate> featureUpdates,
@@ -2749,6 +2865,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public UnregisterBrokerResult unregisterBroker(int brokerId, UnregisterBrokerOptions options) {
@@ -2757,6 +2875,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public Map<MetricName, ? extends Metric> metrics() {
@@ -2765,6 +2885,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeMetadataQuorumResult describeMetadataQuorum(DescribeMetadataQuorumOptions options) {
@@ -2773,6 +2895,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeProducersResult describeProducers(Collection<TopicPartition> partitions,
@@ -2782,6 +2906,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public DescribeTransactionsResult describeTransactions(Collection<String> transactionalIds,
@@ -2791,6 +2917,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AbortTransactionResult abortTransaction(AbortTransactionSpec spec, AbortTransactionOptions options) {
@@ -2799,6 +2927,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public ListTransactionsResult listTransactions(ListTransactionsOptions options) {
@@ -2807,6 +2937,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public FenceProducersResult fenceProducers(Collection<String> transactionalIds, FenceProducersOptions options) {
@@ -2815,6 +2947,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public Uuid clientInstanceId(Duration timeout) {
@@ -2823,6 +2957,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public ListClientMetricsResourcesResult listClientMetricsResources(ListClientMetricsResourcesOptions arg0) {
@@ -2831,6 +2967,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public AddRaftVoterResult addRaftVoter(int arg0, Uuid arg1, Set<RaftVoterEndpoint> arg2, AddRaftVoterOptions arg3) {
@@ -2839,6 +2977,8 @@ public class KafkaAdminClient extends AdminClient {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public RemoveRaftVoterResult removeRaftVoter(int arg0, Uuid arg1, RemoveRaftVoterOptions arg2) {

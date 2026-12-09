@@ -14,6 +14,9 @@ import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.errors.FeatureNotSupportedException;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Reports the outcome of releasing consumer subscriptions.
+ */
 public class UnsubscribeResponse extends AbstractResponse {
 	private final Map<String, Exception> response;
 	

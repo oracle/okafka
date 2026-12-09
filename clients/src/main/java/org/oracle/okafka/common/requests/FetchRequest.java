@@ -33,6 +33,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries the parameters used when fetching messages from a subscribed queue.
+ */
 public class FetchRequest extends AbstractRequest {
 	
 	public static class Builder extends AbstractRequest.Builder<FetchRequest> {

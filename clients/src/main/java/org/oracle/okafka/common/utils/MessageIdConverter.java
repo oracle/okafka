@@ -10,6 +10,9 @@ package org.oracle.okafka.common.utils;
 import org.apache.kafka.common.TopicPartition;
 import org.oracle.okafka.common.errors.InvalidMessageIdException;
 
+/**
+ * Converts between Oracle AQ message identifiers and the offset representation used by OKafka.
+ */
 public class MessageIdConverter {
 	public static int invokeCnt =0;
 

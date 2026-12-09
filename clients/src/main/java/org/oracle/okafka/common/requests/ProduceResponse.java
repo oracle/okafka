@@ -42,6 +42,9 @@ import org.oracle.okafka.common.protocol.ApiKeys;
 import org.oracle.okafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.utils.MessageIdConverter.OKafkaOffset;
 
+/**
+ * Carries publish results used to complete the records in a producer batch.
+ */
 public class ProduceResponse extends AbstractResponse {
 
     public static final long INVALID_OFFSET = -1L;

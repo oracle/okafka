@@ -9,6 +9,9 @@ import oracle.jdbc.OracleStruct;
 import oracle.jdbc.internal.ObjectData;
 import oracle.jdbc.internal.OracleTypes;
 import oracle.jpub.runtime.OracleDataMutableStruct;
+/**
+ * Maps a database partition instance entry to its SQL representation.
+ */
 public class QPIMInfo implements OracleData, OracleDataFactory, ObjectData {
 	public static final String _SQL_NAME = "SYS.AQ$_QPIM_INFO";
 	public static final int _SQL_TYPECODE = OracleTypes.STRUCT;

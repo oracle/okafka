@@ -6,6 +6,9 @@ import java.util.List;
 
 import org.oracle.okafka.common.internals.PartitionData;
 
+/**
+ * Tracks a consumer session and the partition assignments associated with it.
+ */
 public class SessionData implements Comparable<SessionData>{
 	
 	public String name;  // instId_sid

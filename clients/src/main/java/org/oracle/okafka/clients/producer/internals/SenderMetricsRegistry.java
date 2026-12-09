@@ -19,6 +19,9 @@ import org.apache.kafka.common.metrics.Measurable;
 import org.apache.kafka.common.metrics.Metrics;
 import org.apache.kafka.common.metrics.Sensor;
 
+/**
+ * Defines metric names and tags for the producer sender.
+ */
 public class SenderMetricsRegistry {
 	final static String TOPIC_METRIC_GROUP_NAME = "producer-topic-metrics";
 	final static String OKAFKA_PRODUCER_METRIC_GROUP_NAME= "producer-metrics";

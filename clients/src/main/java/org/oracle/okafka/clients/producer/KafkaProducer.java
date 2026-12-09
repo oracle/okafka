@@ -118,7 +118,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * An OKafka client that publishes records to the Oracle's Transactional Event
  * Queue (TxEQ) messaging broker.
  * <P>
- * The producer is <i>thread safe</i>.
+ * The nontransactional producer is <i>thread safe</i>. The transactional
+ * producer requires the application to manage concurrent access.
  * <p>
  * Here is a simple example of using the producer to send records with strings
  * containing sequential numbers as the key/value pairs.
@@ -148,21 +149,22 @@ import java.util.concurrent.atomic.AtomicReference;
  * via property <code>oracle.net.tns_admin</code>
  * </p>
  * <p>
- * The producer consists of a pool of buffer space that holds records that
+ * The nontransactional producer consists of a pool of buffer space that holds records that
  * haven't yet been transmitted to the server as well as a background I/O thread
  * that is responsible for turning these records into requests and transmitting
  * them to the Oracle database. Failure to close the producer after use will
  * leak these resources.
  * <p>
- * The {@link #send(ProducerRecord) send()} method is asynchronous. When called
- * it adds the record to a buffer of pending record sends and immediately
- * returns. This allows the producer to batch together individual records for
- * efficiency.
+ * For a nontransactional producer, {@link #send(ProducerRecord) send()} adds the
+ * record to a buffer of pending record sends. This allows the producer to batch
+ * individual records for efficiency. The call may block while obtaining metadata
+ * or buffer space. A transactional producer publishes each record synchronously.
  * <p>
  * If the request fails, the producer can automatically retry. The
- * <code>retries</code> setting defaults to <code>Integer.MAX_VALUE</code>.
+ * <code>retries</code> setting defaults to zero. If idempotence is enabled and
+ * retries is not explicitly configured, the sender uses <code>Integer.MAX_VALUE</code>.
  * <p>
- * The producer maintains buffers of unsent records for each partition. These
+ * The nontransactional producer maintains buffers of unsent records for each partition. These
  * buffers are of a size specified by the <code>batch.size</code> config. Making
  * this larger can result in more batching, but requires more memory (since we
  * will generally have one of these buffers for each active partition).
@@ -199,14 +201,15 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>
  * From OKafka 23.4, the KafkaProducer supports two additional modes: the
  * idempotent producer and the transactional producer. The idempotent producer
- * strengthens OKafka's delivery semantics from at least once to exactly once
- * delivery. In particular producer retries will no longer introduce duplicates.
+ * checks for records already published during internal producer retry recovery,
+ * helping avoid duplicate publication. Application-level resends are not
+ * deduplicated by this mechanism.
  * The transactional producer allows an application to send messages to multiple
  * partitions (and topics!) atomically.
  * </p>
  * <p>
  * To enable idempotence, the <code>enable.idempotence</code> configuration must
- * be set to true. If set, the <code>retries</code> config will default to
+ * be set to true. If retries is not explicitly configured, the sender uses
  * <code>Integer.MAX_VALUE</code>. There are no API changes for the idempotent
  * producer, so existing applications will not need to be modified to take
  * advantage of this feature.
@@ -217,7 +220,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * an application enables idempotence, it is recommended to leave the
  * <code>retries</code> config unset, as it will be defaulted to
  * <code>Integer.MAX_VALUE</code>. Additionally, if a
- * {@link #send(ProducerRecord)} returns an error even with infinite retries
+ * {@link #send(ProducerRecord)} returns an error even with a large retry limit
  * (for instance if the message expires in the buffer before being sent), then
  * it is recommended to shut down the producer and check the contents of the
  * last produced message to ensure that it is not duplicated. Finally, the
@@ -266,8 +269,8 @@ import java.util.concurrent.atomic.AtomicReference;
  *     producer.beginTransaction();
  *     Connection dbConn = ((KafkaProducer<String, String> )producer).getDBConnection();
  *     for (int i = 0; i < 100; i++) {
- *     	   ProducerRecord pRecord = new ProducerRecord<>("my-topic", Integer.toString(i), Integer.toString(i))
- *     	   processRecord(dbConn, pRecord);
+ *     	   ProducerRecord pRecord = new ProducerRecord<>("my-topic", Integer.toString(i), Integer.toString(i));
+ *     	   processRecord(dbConn, pRecord); // Application-specific processing.
  *         producer.send(pRecord);
  *     }
  *     producer.commitTransaction();
@@ -285,28 +288,27 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>
  * As is hinted at in the example, there can be only one open transaction per
  * producer. All messages sent between the {@link #beginTransaction()} and
- * {@link #commitTransaction()} calls will be part of a single transaction. When
- * the <code>transactional.id</code> is specified, all messages sent by the
- * producer must be part of a transaction.
+ * {@link #commitTransaction()} calls will be part of a single transaction. In
+ * Apache Kafka, when the <code>transactional.id</code> is specified, all messages
+ * sent by the producer must be part of a transaction. In OKafka, applications
+ * enable <code>oracle.transactional.producer</code> and use the transaction APIs
+ * to control the database transaction.
  * </p>
  * <p>
- * The transactional producer uses exceptions to communicate error states. In
- * particular, it is not required to specify callbacks for
- * <code>producer.send()</code> or to call <code>.get()</code> on the returned
- * Future. A <code>KafkaException</code> would be thrown if any of the
- * <code>producer.send()</code> or transactional calls hit an recoverable error
- * during a transaction. A <code>DisconnectException</code> would be thrown if
- * <code> producer.commitTransaction()</code> call hit an irrecoverable error
- * during commit. At this point producer cannot confirm if the operations
- * performed within this transaction were successfully committed or not. See the
+ * The transactional producer uses exceptions and send futures to communicate
+ * error states. Applications should check the future returned by
+ * <code>producer.send()</code> for errors before committing. Transactional calls
+ * may also throw exceptions. A <code>DisconnectException</code> during commit
+ * can leave the application unable to confirm whether the operations in the
+ * transaction were successfully committed. See the
  * {@link #send(ProducerRecord)} documentation for more details about detecting
  * errors from a transactional send.
  * </p>
  * 
  * <p>
- * By calling <code>producer.abortTransaction()</code> upon receiving a
- * <code>KafkaException</code> we can ensure that any successful writes are
- * marked as aborted, hence keeping the transactional guarantees.
+ * An application may call <code>producer.abortTransaction()</code> to roll back
+ * the transaction after an error. If rollback succeeds, writes in that
+ * transaction are rolled back. A disconnected connection may prevent rollback.
  * </p>
  * <p>
  * OKafka Transactional Producer can also be created by passing a pre-created
@@ -342,6 +344,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * cProps.putAll(commonProps);
  * cProps.put("group.id", "S1");
  * cProps.put("enable.auto.commit", "false");
+ * cProps.put("key.deserializer", "org.apache.kafka.common.serialization.StringDeserializer");
+ * cProps.put("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer");
  * Consumer<String, String> consumer = null;
  * Producer<String, String> producer = null;
  * 
@@ -350,8 +354,12 @@ import java.util.concurrent.atomic.AtomicReference;
  * 	consumer.subscribe(Arrays.asList("my-topic1"));
  * 	Connection conn = ((KafkaConsumer<String, String>) consumer).getDBConnection();
  * 	// Create Producer
+ * 	pProps.putAll(commonProps);
  * 	pProps.put("oracle.transactional.producer", "true");
+ * 	pProps.put("key.serializer", "org.apache.kafka.common.serialization.StringSerializer");
+ * 	pProps.put("value.serializer", "org.apache.kafka.common.serialization.StringSerializer");
  * 	producer = new KafkaProducer<String, String>(pProps, conn);
+ * 	producer.initTransactions();
  * 
  * 	while (true) {
  * 		ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(10000));
@@ -359,8 +367,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * 			producer.beginTransaction();
  * 			try {
  * 				for (ConsumerRecord<String, String> consumerRecord : records) {
- * 					ProducerRecord<String, String> pRecord = transform(consumerRecord, "my-topic2");
- * 					porducer.send(pRecord);
+ * 					ProducerRecord<String, String> pRecord = transform(consumerRecord, "my-topic2"); // Application-specific transformation.
+ * 					producer.send(pRecord);
  * 				}
  * 				// Commit all consumed and produced records
  * 				producer.commitTransaction();
@@ -965,77 +973,11 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * Needs to be called before any other methods when the transactional.id is set
-	 * in the configuration.
+	 * Needs to be called before starting the first transaction with
+	 * {@link #beginTransaction()} when using an Oracle transactional producer.
+	 * This initializes the producer's local transaction state.
 	 *
-	 * This method does the following: 1. Ensures any transactions initiated by
-	 * previous instances of the producer with the same transactional.id are
-	 * completed. If the previous instance had failed with a transaction in
-	 * progress, it will be aborted. If the last transaction had begun completion,
-	 * but not yet finished, this method awaits its completion. 2. Gets the internal
-	 * producer id and epoch, used in all future transactional messages issued by
-	 * the producer.
-	 *
-	 * Note that this method will raise {@link TimeoutException} if the
-	 * transactional state cannot be initialized before expiration of
-	 * {@code max.block.ms}. Additionally, it will raise {@link InterruptException}
-	 * if interrupted. It is safe to retry in either case, but once the
-	 * transactional state has been successfully initialized, this method should no
-	 * longer be used.
-	 *
-	 * @throws IllegalStateException                                      if no
-	 *                                                                    transactional.id
-	 *                                                                    has been
-	 *                                                                    configured
-	 * @throws org.apache.kafka.common.errors.UnsupportedVersionException fatal
-	 *                                                                    error
-	 *                                                                    indicating
-	 *                                                                    the broker
-	 *                                                                    does not
-	 *                                                                    support
-	 *                                                                    transactions
-	 *                                                                    (i.e. if
-	 *                                                                    its
-	 *                                                                    version is
-	 *                                                                    lower than
-	 *                                                                    0.11.0.0)
-	 * @throws org.apache.kafka.common.errors.AuthorizationException      fatal
-	 *                                                                    error
-	 *                                                                    indicating
-	 *                                                                    that the
-	 *                                                                    configured
-	 *                                                                    transactional.id
-	 *                                                                    is not
-	 *                                                                    authorized.
-	 *                                                                    See the
-	 *                                                                    exception
-	 *                                                                    for more
-	 *                                                                    details
-	 * @throws KafkaException                                             if the
-	 *                                                                    producer
-	 *                                                                    has
-	 *                                                                    encountered
-	 *                                                                    a previous
-	 *                                                                    fatal
-	 *                                                                    error or
-	 *                                                                    for any
-	 *                                                                    other
-	 *                                                                    unexpected
-	 *                                                                    error
-	 * @throws TimeoutException                                           if the
-	 *                                                                    time taken
-	 *                                                                    for
-	 *                                                                    initialize
-	 *                                                                    the
-	 *                                                                    transaction
-	 *                                                                    has
-	 *                                                                    surpassed
-	 *                                                                    <code>max.block.ms</code>.
-	 * @throws InterruptException                                         if the
-	 *                                                                    thread is
-	 *                                                                    interrupted
-	 *                                                                    while
-	 *                                                                    blocked
+	 * @throws IllegalStateException if the producer has been closed
 	 */
 	public void initTransactions() {
 		// throwIfNoTransactionManager();
@@ -1050,81 +992,15 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * Should be called before the start of each new transaction. Note that prior to
-	 * the first invocation of this method, you must invoke
-	 * {@link #initTransactions()} exactly one time.
+	 * Should be called before the start of each new transaction. Before the first
+	 * invocation, call {@link #initTransactions()} to initialize the producer.
+	 * Records and application SQL performed on the same database connection can
+	 * be committed together.
 	 *
-	 * @throws IllegalStateException                                        if no
-	 *                                                                      transactional.id
-	 *                                                                      has been
-	 *                                                                      configured
-	 *                                                                      or if
-	 *                                                                      {@link #initTransactions()}
-	 *                                                                      has not
-	 *                                                                      yet been
-	 *                                                                      invoked
-	 * @throws ProducerFencedException                                      if
-	 *                                                                      another
-	 *                                                                      producer
-	 *                                                                      with the
-	 *                                                                      same
-	 *                                                                      transactional.id
-	 *                                                                      is
-	 *                                                                      active
-	 * @throws org.apache.kafka.common.errors.InvalidProducerEpochException if the
-	 *                                                                      producer
-	 *                                                                      has
-	 *                                                                      attempted
-	 *                                                                      to
-	 *                                                                      produce
-	 *                                                                      with an
-	 *                                                                      old
-	 *                                                                      epoch to
-	 *                                                                      the
-	 *                                                                      partition
-	 *                                                                      leader.
-	 *                                                                      See the
-	 *                                                                      exception
-	 *                                                                      for more
-	 *                                                                      details
-	 * @throws org.apache.kafka.common.errors.UnsupportedVersionException   fatal
-	 *                                                                      error
-	 *                                                                      indicating
-	 *                                                                      the
-	 *                                                                      broker
-	 *                                                                      does not
-	 *                                                                      support
-	 *                                                                      transactions
-	 *                                                                      (i.e. if
-	 *                                                                      its
-	 *                                                                      version
-	 *                                                                      is lower
-	 *                                                                      than
-	 *                                                                      0.11.0.0)
-	 * @throws org.apache.kafka.common.errors.AuthorizationException        fatal
-	 *                                                                      error
-	 *                                                                      indicating
-	 *                                                                      that the
-	 *                                                                      configured
-	 *                                                                      transactional.id
-	 *                                                                      is not
-	 *                                                                      authorized.
-	 *                                                                      See the
-	 *                                                                      exception
-	 *                                                                      for more
-	 *                                                                      details
-	 * @throws KafkaException                                               if the
-	 *                                                                      producer
-	 *                                                                      has
-	 *                                                                      encountered
-	 *                                                                      a
-	 *                                                                      previous
-	 *                                                                      fatal
-	 *                                                                      error or
-	 *                                                                      for any
-	 *                                                                      other
-	 *                                                                      unexpected
-	 *                                                                      error
+	 * @throws IllegalStateException if transactions have not been initialized, a
+	 *                               transaction is already active, or the producer is closed
+	 * @throws KafkaException if the transaction cannot be started due to a
+	 *                        configuration or database connection error
 	 */
 	public void beginTransaction() throws ProducerFencedException {
 		// throwIfNoTransactionManager();
@@ -1139,136 +1015,7 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * This method is not supported for this release of OKafka. It will throw
-	 * FeatureNotSupportedException if invoked.
-	 * 
-	 * Sends a list of specified offsets to the consumer group coordinator, and also
-	 * marks those offsets as part of the current transaction. These offsets will be
-	 * considered committed only if the transaction is committed successfully. The
-	 * committed offset should be the next message your application will consume,
-	 * i.e. lastProcessedMessageOffset + 1.
-	 * <p>
-	 * This method should be used when you need to batch consumed and produced
-	 * messages together, typically in a consume-transform-produce pattern. Thus,
-	 * the specified {@code consumerGroupId} should be the same as config parameter
-	 * {@code group.id} of the used {@link KafkaConsumer consumer}. Note, that the
-	 * consumer should have {@code enable.auto.commit=false} and should also not
-	 * commit offsets manually (via {@link KafkaConsumer#commitSync(Map) sync} or
-	 * {@link KafkaConsumer#commitAsync(Map, OffsetCommitCallback) async} commits).
-	 *
-	 * @throws IllegalStateException                                               if
-	 *                                                                             no
-	 *                                                                             transactional.id
-	 *                                                                             has
-	 *                                                                             been
-	 *                                                                             configured,
-	 *                                                                             no
-	 *                                                                             transaction
-	 *                                                                             has
-	 *                                                                             been
-	 *                                                                             started
-	 * @throws ProducerFencedException                                             fatal
-	 *                                                                             error
-	 *                                                                             indicating
-	 *                                                                             another
-	 *                                                                             producer
-	 *                                                                             with
-	 *                                                                             the
-	 *                                                                             same
-	 *                                                                             transactional.id
-	 *                                                                             is
-	 *                                                                             active
-	 * @throws org.apache.kafka.common.errors.UnsupportedVersionException          fatal
-	 *                                                                             error
-	 *                                                                             indicating
-	 *                                                                             the
-	 *                                                                             broker
-	 *                                                                             does
-	 *                                                                             not
-	 *                                                                             support
-	 *                                                                             transactions
-	 *                                                                             (i.e.
-	 *                                                                             if
-	 *                                                                             its
-	 *                                                                             version
-	 *                                                                             is
-	 *                                                                             lower
-	 *                                                                             than
-	 *                                                                             0.11.0.0)
-	 * @throws org.apache.kafka.common.errors.UnsupportedForMessageFormatException fatal
-	 *                                                                             error
-	 *                                                                             indicating
-	 *                                                                             the
-	 *                                                                             message
-	 *                                                                             format
-	 *                                                                             used
-	 *                                                                             for
-	 *                                                                             the
-	 *                                                                             offsets
-	 *                                                                             topic
-	 *                                                                             on
-	 *                                                                             the
-	 *                                                                             broker
-	 *                                                                             does
-	 *                                                                             not
-	 *                                                                             support
-	 *                                                                             transactions
-	 * @throws org.apache.kafka.common.errors.AuthorizationException               fatal
-	 *                                                                             error
-	 *                                                                             indicating
-	 *                                                                             that
-	 *                                                                             the
-	 *                                                                             configured
-	 *                                                                             transactional.id
-	 *                                                                             is
-	 *                                                                             not
-	 *                                                                             authorized,
-	 *                                                                             or
-	 *                                                                             the
-	 *                                                                             consumer
-	 *                                                                             group
-	 *                                                                             id
-	 *                                                                             is
-	 *                                                                             not
-	 *                                                                             authorized.
-	 * @throws org.apache.kafka.common.errors.InvalidProducerEpochException        if
-	 *                                                                             the
-	 *                                                                             producer
-	 *                                                                             has
-	 *                                                                             attempted
-	 *                                                                             to
-	 *                                                                             produce
-	 *                                                                             with
-	 *                                                                             an
-	 *                                                                             old
-	 *                                                                             epoch
-	 *                                                                             to
-	 *                                                                             the
-	 *                                                                             partition
-	 *                                                                             leader.
-	 *                                                                             See
-	 *                                                                             the
-	 *                                                                             exception
-	 *                                                                             for
-	 *                                                                             more
-	 *                                                                             details
-	 * @throws KafkaException                                                      if
-	 *                                                                             the
-	 *                                                                             producer
-	 *                                                                             has
-	 *                                                                             encountered
-	 *                                                                             a
-	 *                                                                             previous
-	 *                                                                             fatal
-	 *                                                                             or
-	 *                                                                             abortable
-	 *                                                                             error,
-	 *                                                                             or
-	 *                                                                             for
-	 *                                                                             any
-	 *                                                                             other
-	 *                                                                             unexpected
-	 *                                                                             error
+	 * @throws FeatureNotSupportedException always
 	 */
 	public void sendOffsetsToTransaction(Map<TopicPartition, OffsetAndMetadata> offsets, String consumerGroupId)
 			throws ProducerFencedException {
@@ -1279,230 +1026,7 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * This method is not supported for this release of OKafka. It will throw
-	 * FeatureNotSupportedException if invoked.
-	 * 
-	 * Sends a list of specified offsets to the consumer group coordinator, and also
-	 * marks those offsets as part of the current transaction. These offsets will be
-	 * considered committed only if the transaction is committed successfully. The
-	 * committed offset should be the next message your application will consume,
-	 * i.e. lastProcessedMessageOffset + 1.
-	 * <p>
-	 * This method should be used when you need to batch consumed and produced
-	 * messages together, typically in a consume-transform-produce pattern. Thus,
-	 * the specified {@code groupMetadata} should be extracted from the used
-	 * {@link KafkaConsumer consumer} via {@link KafkaConsumer#groupMetadata()} to
-	 * leverage consumer group metadata for stronger fencing than
-	 * {@link #sendOffsetsToTransaction(Map, String)} which only sends with consumer
-	 * group id.
-	 *
-	 * <p>
-	 * Note, that the consumer should have {@code enable.auto.commit=false} and
-	 * should also not commit offsets manually (via
-	 * {@link KafkaConsumer#commitSync(Map) sync} or
-	 * {@link KafkaConsumer#commitAsync(Map, OffsetCommitCallback) async} commits).
-	 * This method will raise {@link TimeoutException} if the producer cannot send
-	 * offsets before expiration of {@code max.block.ms}. Additionally, it will
-	 * raise {@link InterruptException} if interrupted.
-	 *
-	 * @throws IllegalStateException                                               if
-	 *                                                                             no
-	 *                                                                             transactional.id
-	 *                                                                             has
-	 *                                                                             been
-	 *                                                                             configured
-	 *                                                                             or
-	 *                                                                             no
-	 *                                                                             transaction
-	 *                                                                             has
-	 *                                                                             been
-	 *                                                                             started.
-	 * @throws ProducerFencedException                                             fatal
-	 *                                                                             error
-	 *                                                                             indicating
-	 *                                                                             another
-	 *                                                                             producer
-	 *                                                                             with
-	 *                                                                             the
-	 *                                                                             same
-	 *                                                                             transactional.id
-	 *                                                                             is
-	 *                                                                             active
-	 * @throws org.apache.kafka.common.errors.UnsupportedVersionException          fatal
-	 *                                                                             error
-	 *                                                                             indicating
-	 *                                                                             the
-	 *                                                                             broker
-	 *                                                                             does
-	 *                                                                             not
-	 *                                                                             support
-	 *                                                                             transactions
-	 *                                                                             (i.e.
-	 *                                                                             if
-	 *                                                                             its
-	 *                                                                             version
-	 *                                                                             is
-	 *                                                                             lower
-	 *                                                                             than
-	 *                                                                             0.11.0.0)
-	 *                                                                             or
-	 *                                                                             the
-	 *                                                                             broker
-	 *                                                                             doesn't
-	 *                                                                             support
-	 *                                                                             latest
-	 *                                                                             version
-	 *                                                                             of
-	 *                                                                             transactional
-	 *                                                                             API
-	 *                                                                             with
-	 *                                                                             consumer
-	 *                                                                             group
-	 *                                                                             metadata
-	 *                                                                             (i.e.
-	 *                                                                             if
-	 *                                                                             its
-	 *                                                                             version
-	 *                                                                             is
-	 *                                                                             lower
-	 *                                                                             than
-	 *                                                                             2.5.0).
-	 * @throws org.apache.kafka.common.errors.UnsupportedForMessageFormatException fatal
-	 *                                                                             error
-	 *                                                                             indicating
-	 *                                                                             the
-	 *                                                                             message
-	 *                                                                             format
-	 *                                                                             used
-	 *                                                                             for
-	 *                                                                             the
-	 *                                                                             offsets
-	 *                                                                             topic
-	 *                                                                             on
-	 *                                                                             the
-	 *                                                                             broker
-	 *                                                                             does
-	 *                                                                             not
-	 *                                                                             support
-	 *                                                                             transactions
-	 * @throws org.apache.kafka.common.errors.AuthorizationException               fatal
-	 *                                                                             error
-	 *                                                                             indicating
-	 *                                                                             that
-	 *                                                                             the
-	 *                                                                             configured
-	 *                                                                             transactional.id
-	 *                                                                             is
-	 *                                                                             not
-	 *                                                                             authorized,
-	 *                                                                             or
-	 *                                                                             the
-	 *                                                                             consumer
-	 *                                                                             group
-	 *                                                                             id
-	 *                                                                             is
-	 *                                                                             not
-	 *                                                                             authorized.
-	 * @throws org.apache.kafka.clients.consumer.CommitFailedException             if
-	 *                                                                             the
-	 *                                                                             commit
-	 *                                                                             failed
-	 *                                                                             and
-	 *                                                                             cannot
-	 *                                                                             be
-	 *                                                                             retried
-	 *                                                                             (e.g.
-	 *                                                                             if
-	 *                                                                             the
-	 *                                                                             consumer
-	 *                                                                             has
-	 *                                                                             been
-	 *                                                                             kicked
-	 *                                                                             out
-	 *                                                                             of
-	 *                                                                             the
-	 *                                                                             group).
-	 *                                                                             Users
-	 *                                                                             should
-	 *                                                                             handle
-	 *                                                                             this
-	 *                                                                             by
-	 *                                                                             aborting
-	 *                                                                             the
-	 *                                                                             transaction.
-	 * @throws org.apache.kafka.common.errors.FencedInstanceIdException            if
-	 *                                                                             this
-	 *                                                                             producer
-	 *                                                                             instance
-	 *                                                                             gets
-	 *                                                                             fenced
-	 *                                                                             by
-	 *                                                                             broker
-	 *                                                                             due
-	 *                                                                             to
-	 *                                                                             a
-	 *                                                                             mis-configured
-	 *                                                                             consumer
-	 *                                                                             instance
-	 *                                                                             id
-	 *                                                                             within
-	 *                                                                             group
-	 *                                                                             metadata.
-	 * @throws org.apache.kafka.common.errors.InvalidProducerEpochException        if
-	 *                                                                             the
-	 *                                                                             producer
-	 *                                                                             has
-	 *                                                                             attempted
-	 *                                                                             to
-	 *                                                                             produce
-	 *                                                                             with
-	 *                                                                             an
-	 *                                                                             old
-	 *                                                                             epoch
-	 *                                                                             to
-	 *                                                                             the
-	 *                                                                             partition
-	 *                                                                             leader.
-	 *                                                                             See
-	 *                                                                             the
-	 *                                                                             exception
-	 *                                                                             for
-	 *                                                                             more
-	 *                                                                             details
-	 * @throws KafkaException                                                      if
-	 *                                                                             the
-	 *                                                                             producer
-	 *                                                                             has
-	 *                                                                             encountered
-	 *                                                                             a
-	 *                                                                             previous
-	 *                                                                             fatal
-	 *                                                                             or
-	 *                                                                             abortable
-	 *                                                                             error,
-	 *                                                                             or
-	 *                                                                             for
-	 *                                                                             any
-	 *                                                                             other
-	 *                                                                             unexpected
-	 *                                                                             error
-	 * @throws TimeoutException                                                    if
-	 *                                                                             the
-	 *                                                                             time
-	 *                                                                             taken
-	 *                                                                             for
-	 *                                                                             sending
-	 *                                                                             offsets
-	 *                                                                             has
-	 *                                                                             surpassed
-	 *                                                                             max.block.ms.
-	 * @throws InterruptException                                                  if
-	 *                                                                             the
-	 *                                                                             thread
-	 *                                                                             is
-	 *                                                                             interrupted
-	 *                                                                             while
-	 *                                                                             blocked
+	 * @throws FeatureNotSupportedException always
 	 */
 	public void sendOffsetsToTransaction(Map<TopicPartition, OffsetAndMetadata> offsets,
 			ConsumerGroupMetadata groupMetadata) throws ProducerFencedException {
@@ -1518,112 +1042,17 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * Commits the ongoing transaction. This method will flush any unsent records
-	 * before actually committing the transaction.
+	 * Commits the ongoing database transaction. Before committing, the producer
+	 * checks the record results registered with the transaction. If a checked
+	 * result reports an error, the database commit is not performed.
+	 * <p>
+	 * Records sent and application SQL performed on the same connection are
+	 * committed together. Applications should also check the futures returned by
+	 * {@link #send(ProducerRecord)} for errors.
 	 *
-	 * Further, if any of the {@link #send(ProducerRecord)} calls which were part of
-	 * the transaction hit irrecoverable errors, this method will throw the last
-	 * received exception immediately and the transaction will not be committed. So
-	 * all {@link #send(ProducerRecord)} calls in a transaction must succeed in
-	 * order for this method to succeed.
-	 *
-	 * Note that this method will raise {@link TimeoutException} if the transaction
-	 * cannot be committed before expiration of {@code max.block.ms}. Additionally
-	 * {@link InterruptException} if interrupted. It is safe to retry in either
-	 * case, but it is not possible to attempt a different operation (such as
-	 * abortTransaction) since the commit may already be in the progress of
-	 * completing. If not retrying, the only option is to close the producer.
-	 *
-	 * @throws IllegalStateException                                        if no
-	 *                                                                      transactional.id
-	 *                                                                      has been
-	 *                                                                      configured
-	 *                                                                      or no
-	 *                                                                      transaction
-	 *                                                                      has been
-	 *                                                                      started
-	 * @throws ProducerFencedException                                      fatal
-	 *                                                                      error
-	 *                                                                      indicating
-	 *                                                                      another
-	 *                                                                      producer
-	 *                                                                      with the
-	 *                                                                      same
-	 *                                                                      transactional.id
-	 *                                                                      is
-	 *                                                                      active
-	 * @throws org.apache.kafka.common.errors.UnsupportedVersionException   fatal
-	 *                                                                      error
-	 *                                                                      indicating
-	 *                                                                      the
-	 *                                                                      broker
-	 *                                                                      does not
-	 *                                                                      support
-	 *                                                                      transactions
-	 *                                                                      (i.e. if
-	 *                                                                      its
-	 *                                                                      version
-	 *                                                                      is lower
-	 *                                                                      than
-	 *                                                                      0.11.0.0)
-	 * @throws org.apache.kafka.common.errors.AuthorizationException        fatal
-	 *                                                                      error
-	 *                                                                      indicating
-	 *                                                                      that the
-	 *                                                                      configured
-	 *                                                                      transactional.id
-	 *                                                                      is not
-	 *                                                                      authorized.
-	 *                                                                      See the
-	 *                                                                      exception
-	 *                                                                      for more
-	 *                                                                      details
-	 * @throws org.apache.kafka.common.errors.InvalidProducerEpochException if the
-	 *                                                                      producer
-	 *                                                                      has
-	 *                                                                      attempted
-	 *                                                                      to
-	 *                                                                      produce
-	 *                                                                      with an
-	 *                                                                      old
-	 *                                                                      epoch to
-	 *                                                                      the
-	 *                                                                      partition
-	 *                                                                      leader.
-	 *                                                                      See the
-	 *                                                                      exception
-	 *                                                                      for more
-	 *                                                                      details
-	 * @throws KafkaException                                               if the
-	 *                                                                      producer
-	 *                                                                      has
-	 *                                                                      encountered
-	 *                                                                      a
-	 *                                                                      previous
-	 *                                                                      fatal or
-	 *                                                                      abortable
-	 *                                                                      error,
-	 *                                                                      or for
-	 *                                                                      any
-	 *                                                                      other
-	 *                                                                      unexpected
-	 *                                                                      error
-	 * @throws TimeoutException                                             if the
-	 *                                                                      time
-	 *                                                                      taken
-	 *                                                                      for
-	 *                                                                      committing
-	 *                                                                      the
-	 *                                                                      transaction
-	 *                                                                      has
-	 *                                                                      surpassed
-	 *                                                                      <code>max.block.ms</code>.
-	 * @throws InterruptException                                           if the
-	 *                                                                      thread
-	 *                                                                      is
-	 *                                                                      interrupted
-	 *                                                                      while
-	 *                                                                      blocked
+	 * @throws IllegalStateException if the producer has been closed
+	 * @throws DisconnectException if a disconnect is reported during commit
+	 * @throws KafkaException if transactional mode is disabled or commit fails
 	 */
 	public void commitTransaction() throws DisconnectException, KafkaException {
 
@@ -1652,107 +1081,13 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * Aborts the ongoing transaction. Any unflushed produce messages will be
-	 * aborted when this call is made. This call will throw an exception immediately
-	 * if any prior {@link #send(ProducerRecord)} calls failed with a
-	 * {@link ProducerFencedException} or an instance of
-	 * {@link org.apache.kafka.common.errors.AuthorizationException}.
+	 * Aborts the ongoing transaction by rolling back the database transaction.
+	 * When rollback succeeds, records sent and application SQL executed on the
+	 * same connection are rolled back together.
 	 *
-	 * Note that this method will raise {@link TimeoutException} if the transaction
-	 * cannot be aborted before expiration of {@code max.block.ms}. Additionally, it
-	 * will raise {@link InterruptException} if interrupted. It is safe to retry in
-	 * either case, but it is not possible to attempt a different operation (such as
-	 * commitTransaction) since the abort may already be in the progress of
-	 * completing. If not retrying, the only option is to close the producer.
-	 *
-	 * @throws IllegalStateException                                        if no
-	 *                                                                      transactional.id
-	 *                                                                      has been
-	 *                                                                      configured
-	 *                                                                      or no
-	 *                                                                      transaction
-	 *                                                                      has been
-	 *                                                                      started
-	 * @throws ProducerFencedException                                      fatal
-	 *                                                                      error
-	 *                                                                      indicating
-	 *                                                                      another
-	 *                                                                      producer
-	 *                                                                      with the
-	 *                                                                      same
-	 *                                                                      transactional.id
-	 *                                                                      is
-	 *                                                                      active
-	 * @throws org.apache.kafka.common.errors.InvalidProducerEpochException if the
-	 *                                                                      producer
-	 *                                                                      has
-	 *                                                                      attempted
-	 *                                                                      to
-	 *                                                                      produce
-	 *                                                                      with an
-	 *                                                                      old
-	 *                                                                      epoch to
-	 *                                                                      the
-	 *                                                                      partition
-	 *                                                                      leader.
-	 *                                                                      See the
-	 *                                                                      exception
-	 *                                                                      for more
-	 *                                                                      details
-	 * @throws org.apache.kafka.common.errors.UnsupportedVersionException   fatal
-	 *                                                                      error
-	 *                                                                      indicating
-	 *                                                                      the
-	 *                                                                      broker
-	 *                                                                      does not
-	 *                                                                      support
-	 *                                                                      transactions
-	 *                                                                      (i.e. if
-	 *                                                                      its
-	 *                                                                      version
-	 *                                                                      is lower
-	 *                                                                      than
-	 *                                                                      0.11.0.0)
-	 * @throws org.apache.kafka.common.errors.AuthorizationException        fatal
-	 *                                                                      error
-	 *                                                                      indicating
-	 *                                                                      that the
-	 *                                                                      configured
-	 *                                                                      transactional.id
-	 *                                                                      is not
-	 *                                                                      authorized.
-	 *                                                                      See the
-	 *                                                                      exception
-	 *                                                                      for more
-	 *                                                                      details
-	 * @throws KafkaException                                               if the
-	 *                                                                      producer
-	 *                                                                      has
-	 *                                                                      encountered
-	 *                                                                      a
-	 *                                                                      previous
-	 *                                                                      fatal
-	 *                                                                      error or
-	 *                                                                      for any
-	 *                                                                      other
-	 *                                                                      unexpected
-	 *                                                                      error
-	 * @throws TimeoutException                                             if the
-	 *                                                                      time
-	 *                                                                      taken
-	 *                                                                      for
-	 *                                                                      aborting
-	 *                                                                      the
-	 *                                                                      transaction
-	 *                                                                      has
-	 *                                                                      surpassed
-	 *                                                                      <code>max.block.ms</code>.
-	 * @throws InterruptException                                           if the
-	 *                                                                      thread
-	 *                                                                      is
-	 *                                                                      interrupted
-	 *                                                                      while
-	 *                                                                      blocked
+	 * @throws IllegalStateException if the producer has been closed
+	 * @throws DisconnectException if a disconnect is reported during rollback
+	 * @throws KafkaException if transactional mode is disabled or rollback fails
 	 */
 	public void abortTransaction() throws ProducerFencedException {
 		// throwIfNoTransactionManager();
@@ -1776,9 +1111,11 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * Asynchronously send a record to a topic. Equivalent to
-	 * <code>send(record, null)</code>. See {@link #send(ProducerRecord, Callback)}
-	 * for details.
+	 * Send a record to a topic without a callback. See
+	 * {@link #send(ProducerRecord, Callback)} for details.
+	 *
+	 * @param record The record to send
+	 * @return a future for the publish result
 	 */
 	@Override
 	public Future<RecordMetadata> send(ProducerRecord<K, V> record) {
@@ -1787,49 +1124,41 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * Asynchronously send a record to a topic and invoke the provided callback when
-	 * the send has been acknowledged.
+	 * Send a record to a topic and return a future for its result.
 	 * <p>
-	 * The send is asynchronous and this method will return immediately once the
-	 * record has been stored in the buffer of records waiting to be sent. This
-	 * allows sending many records in parallel without blocking to wait for the
-	 * response after each one.
+	 * For a nontransactional producer, the send is asynchronous and this method
+	 * will return immediately once the record has been stored in the buffer of
+	 * records waiting to be sent. This allows sending many records in parallel
+	 * without blocking to wait for the response after each one. A transactional
+	 * producer publishes each record synchronously.
 	 * <p>
 	 * The result of the send is a {@link RecordMetadata} specifying the partition
 	 * the record was sent to, the offset it was assigned and the timestamp of the
-	 * record. If {@link org.apache.kafka.common.record.TimestampType#CREATE_TIME
-	 * CreateTime} is used by the topic, the timestamp will be the user provided
-	 * timestamp or the record send time if the user did not specify a timestamp for
-	 * the record. If
-	 * {@link org.apache.kafka.common.record.TimestampType#LOG_APPEND_TIME
-	 * LogAppendTime} is used for the topic, the timestamp will be the Kafka broker
-	 * local time when the message is appended.
+	 * record.
 	 * <p>
-	 * Since the send call is asynchronous it returns a
-	 * {@link java.util.concurrent.Future Future} for the {@link RecordMetadata}
-	 * that will be assigned to this record. Invoking
+	 * The send returns a {@link java.util.concurrent.Future Future} for the
+	 * {@link RecordMetadata} assigned to this record. Invoking
 	 * {@link java.util.concurrent.Future#get() get()} on this future will block
 	 * until the associated request completes and then return the metadata for the
-	 * record or throw any exception that occurred while sending the record.
+	 * record or report an exception that occurred while sending the record.
 	 * <p>
 	 * If you want to simulate a simple blocking call you can call the
 	 * <code>get()</code> method immediately:
-	 *
 	 * <pre>
 	 * {@code
 	 * byte[] key = "key".getBytes();
 	 * byte[] value = "value".getBytes();
-	 * ProducerRecord<byte[],byte[]> record = new ProducerRecord<byte[],byte[]>("my-topic", key, value)
+	 * ProducerRecord<byte[], byte[]> record = new ProducerRecord<>("my-topic", key, value);
 	 * producer.send(record).get();
-	 * }</pre>
+	 * }
+	 * </pre>
 	 * <p>
-	 * Fully non-blocking usage can make use of the {@link Callback} parameter to
-	 * provide a callback that will be invoked when the request is complete.
-	 *
+	 * A nontransactional producer can use the {@link Callback} parameter to handle
+	 * completion:
 	 * <pre>
 	 * {@code
 	 * ProducerRecord<byte[], byte[]> record = new ProducerRecord<byte[], byte[]>("the-topic", key, value);
-	 * producer.send(myRecord, new Callback() {
+	 * producer.send(record, new Callback() {
 	 * 	public void onCompletion(RecordMetadata metadata, Exception e) {
 	 * 		if (e != null) {
 	 * 			e.printStackTrace();
@@ -1840,11 +1169,11 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	 * });
 	 * }
 	 * </pre>
-	 *
-	 * Callbacks for records being sent to the same partition are guaranteed to
-	 * execute in order. That is, in the following example <code>callback1</code> is
-	 * guaranteed to execute before <code>callback2</code>:
-	 *
+	 * <p>
+	 * For a nontransactional producer, callbacks for records being sent to the
+	 * same partition are guaranteed to execute in order. That is, in the following
+	 * example <code>callback1</code> is guaranteed to execute before
+	 * <code>callback2</code>:
 	 * <pre>
 	 * {@code
 	 * producer.send(new ProducerRecord<byte[], byte[]>(topic, partition, key1, value1), callback1);
@@ -1852,68 +1181,30 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	 * }
 	 * </pre>
 	 * <p>
-	 * When used as part of a transaction, it is not necessary to define a callback
-	 * or check the result of the future in order to detect errors from
-	 * <code>send</code>. If any of the send calls failed with an irrecoverable
-	 * error, the final {@link #commitTransaction()} call will fail and throw the
-	 * exception from the last failed send. When this happens, your application
-	 * should call {@link #abortTransaction()} to reset the state and continue to
-	 * send data.
-	 * </p>
-	 * <p>
-	 * Some transactional send errors cannot be resolved with a call to
-	 * {@link #abortTransaction()}. In particular, if a transactional send finishes
-	 * with a {@link ProducerFencedException}, a
-	 * {@link org.apache.kafka.common.errors.OutOfOrderSequenceException}, a
-	 * {@link org.apache.kafka.common.errors.UnsupportedVersionException}, or an
-	 * {@link org.apache.kafka.common.errors.AuthorizationException}, then the only
-	 * option left is to call {@link #close()}. Fatal errors cause the producer to
-	 * enter a defunct state in which future API calls will continue to raise the
-	 * same underyling error wrapped in a new {@link KafkaException}.
-	 * </p>
-	 * <p>
-	 * It is a similar picture when idempotence is enabled, but no
-	 * <code>transactional.id</code> has been configured. In this case,
-	 * {@link org.apache.kafka.common.errors.UnsupportedVersionException} and
-	 * {@link org.apache.kafka.common.errors.AuthorizationException} are considered
-	 * fatal errors. However, {@link ProducerFencedException} does not need to be
-	 * handled. Additionally, it is possible to continue sending after receiving an
-	 * {@link org.apache.kafka.common.errors.OutOfOrderSequenceException}, but doing
-	 * so can result in out of order delivery of pending messages. To ensure proper
-	 * ordering, you should close the producer and create a new instance.
-	 * </p>
-	 * <p>
-	 * If the message format of the destination topic is not upgraded to 0.11.0.0,
-	 * idempotent and transactional produce requests will fail with an
-	 * {@link org.apache.kafka.common.errors.UnsupportedForMessageFormatException}
-	 * error. If this is encountered during a transaction, it is possible to abort
-	 * and continue. But note that future sends to the same topic will continue
-	 * receiving the same exception until the topic is upgraded.
-	 * </p>
-	 * <p>
-	 * Note that callbacks will generally execute in the I/O thread of the producer
-	 * and so should be reasonably fast or they will delay the sending of messages
-	 * from other threads. If you want to execute blocking or computationally
-	 * expensive callbacks it is recommended to use your own
+	 * Note that nontransactional callbacks will generally execute in the I/O thread
+	 * of the producer and so should be reasonably fast or they will delay the sending
+	 * of messages from other threads. If you want to execute blocking or
+	 * computationally expensive callbacks it is recommended to use your own
 	 * {@link java.util.concurrent.Executor} in the callback body to parallelize
 	 * processing.
+	 * <p>
+	 * When sending as part of a transaction, check the returned future for send
+	 * errors before calling {@link #commitTransaction()}. Some errors may also be
+	 * thrown directly by <code>send</code>.
+	 * </p>
 	 *
-	 * @param record   The record to send
-	 * @param callback A user-supplied callback to execute when the record has been
-	 *                 acknowledged by the server (null indicates no callback)
-	 *
+	 * @param record The record to send
+	 * @param callback A user-supplied callback, or {@code null} for no callback
+	 * @return a future for the publish result
 	 * @throws AuthenticationException if authentication fails. See the exception
 	 *                                 for more details
 	 * @throws AuthorizationException  fatal error indicating that the producer is
 	 *                                 not allowed to write
-	 * @throws IllegalStateException   if a transactional.id has been configured and
-	 *                                 no transaction has been started, or when send
-	 *                                 is invoked after producer has been closed.
-	 * @throws InterruptException      If the thread is interrupted while blocked
-	 * @throws SerializationException  If the key or value are not valid objects
-	 *                                 given the configured serializers
-	 * @throws KafkaException          If a Kafka related error occurs that does not
-	 *                                 belong to the public API exceptions.
+	 * @throws IllegalStateException if a nontransactional producer has been closed
+	 * @throws DisconnectException if a disconnect is thrown directly during send
+	 * @throws InterruptException if the thread is interrupted while blocked
+	 * @throws SerializationException if a serializer throws this exception
+	 * @throws KafkaException if another producer error is thrown directly
 	 */
 	@Override
 	public Future<RecordMetadata> send(ProducerRecord<K, V> record, Callback callback) {
@@ -2208,22 +1499,19 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	 * <pre>
 	 * {@code
 	 * for(ConsumerRecord<String, String> record: consumer.poll(100))
-	 *     producer.send(new ProducerRecord("my-topic", record.key(), record.value());
+	 *     producer.send(new ProducerRecord("my-topic", record.key(), record.value()));
 	 * producer.flush();
 	 * consumer.commitSync();
 	 * }
 	 * </pre>
 	 *
-	 * Note that the above example may drop records if the produce request fails. If
-	 * we want to ensure that this does not occur we need to set
-	 * <code>retries=&lt;large_number&gt;</code> in our config.
+	 * Note that the above example may drop records if the produce request fails.
+	 * Retries can help with retryable errors.
 	 * </p>
 	 * <p>
-	 * Applications don't need to call this method for transactional producers,
-	 * since the {@link #commitTransaction()} will flush all buffered records before
-	 * performing the commit. This ensures that all the
-	 * {@link #send(ProducerRecord)} calls made since the previous
-	 * {@link #beginTransaction()} are completed before the commit.
+	 * This method is intended for nontransactional producers. Transactional
+	 * producers publish records without the nontransactional producer's buffer;
+	 * calling this method on one can throw {@link NullPointerException}.
 	 * </p>
 	 *
 	 * @throws InterruptException If the thread is interrupted while blocked
@@ -2246,17 +1534,17 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	/**
 	 * Get the partition metadata for the given topic. This can be used for custom
 	 * partitioning.
-	 * 
+	 *
+	 * @param topic the topic to look up
+	 * @return the partition metadata for the topic
+	 * @throws NullPointerException    if the topic is null
 	 * @throws AuthenticationException if authentication fails. See the exception
 	 *                                 for more details
 	 * @throws AuthorizationException  if not authorized to the specified topic. See
 	 *                                 the exception for more details
 	 * @throws InterruptException      if the thread is interrupted while blocked
-	 * @throws TimeoutException        if metadata could not be refreshed within
-	 *                                 {@code max.block.ms}
-	 * @throws KafkaException          for all Kafka-related exceptions, including
-	 *                                 the case where this method is called after
-	 *                                 producer close
+	 * @throws TimeoutException        if a nontransactional metadata lookup times out
+	 * @throws KafkaException          if a Kafka-related error occurs during lookup
 	 */
 	@Override
 	public List<PartitionInfo> partitionsFor(String topic) {
@@ -2270,6 +1558,8 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 
 	/**
 	 * Get the full set of internal metrics maintained by the producer.
+	 *
+	 * @return an unmodifiable map of producer metrics
 	 */
 	@Override
 	public Map<MetricName, ? extends Metric> metrics() {
@@ -2277,14 +1567,12 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * Close this producer. This method blocks until all previously sent requests
-	 * complete. This method is equivalent to
-	 * <code>close(Long.MAX_VALUE, TimeUnit.MILLISECONDS)</code>.
+	 * Close this producer. For a nontransactional producer, this method normally
+	 * waits for previously sent requests to complete. This method is equivalent to
+	 * <code>close(Duration.ofMillis(Long.MAX_VALUE))</code>.
 	 * <p>
-	 * <strong>If close() is called from {@link Callback}, a warning message will be
-	 * logged and close(0, TimeUnit.MILLISECONDS) will be called instead. We do this
-	 * because the sender thread would otherwise try to join itself and block
-	 * forever.</strong>
+	 * <strong>If close() is called from a {@link Callback} on the sender thread,
+	 * a warning is logged and the sender is closed without joining itself.</strong>
 	 * <p>
 	 *
 	 * @throws InterruptException If the thread is interrupted while blocked.
@@ -2298,19 +1586,18 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * This method waits up to <code>timeout</code> for the producer to complete the
-	 * sending of all incomplete requests.
+	 * This method waits up to <code>timeout</code> for the sender thread to
+	 * complete the sending of incomplete requests before forcing it to close.
+	 * Cleanup after the graceful wait can take additional time.
 	 * <p>
 	 * If the producer is unable to complete all requests before the timeout
-	 * expires, this method will fail any unsent and unacknowledged records
-	 * immediately. It will also abort the ongoing transaction if it's not already
-	 * completing.
+	 * expires, the sender is forced to close. For a transactional producer this
+	 * method closes the producer's database resources.
 	 * <p>
-	 * If invoked from within a {@link Callback} this method will not block and will
-	 * be equivalent to <code>close(Duration.ofMillis(0))</code>. This is done since
-	 * no further sending will happen while blocking the I/O thread of the producer.
+	 * If invoked from a {@link Callback} on the sender thread, the sender will not
+	 * join itself. Other cleanup can still take time.
 	 *
-	 * @param timeout The maximum time to wait for producer to complete any pending
+	 * @param timeout The maximum graceful wait for the sender to complete pending
 	 *                requests. The value should be non-negative. Specifying a
 	 *                timeout of zero means do not wait for pending send requests to
 	 *                complete.
@@ -2523,7 +1810,8 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 
 	/**
 	 * This method returns the database connection used by this KafkaProducer.
-	 * 
+	 *
+	 * @return the database connection used by the transactional producer
 	 * @throws KafkaException if <code>oracle.transactional.producer</code> property
 	 *                        is not set to true or KafkaProducer fails to create a
 	 *                        database connection.
@@ -2533,7 +1821,7 @@ public class KafkaProducer<K, V> implements Producer<K, V> {
 	}
 
 	/**
-	 * This method is not yet supported.
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public Uuid clientInstanceId(Duration timeout) {

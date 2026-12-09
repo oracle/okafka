@@ -56,7 +56,9 @@ import org.apache.kafka.clients.admin.ListOffsetsOptions;
 import org.apache.kafka.clients.admin.ListOffsetsResult;
 
 /**
- * The administrative client for Kafka, which supports managing and inspecting topics.
+ * The administrative client for Oracle Transactional Event Queues (TxEventQ).
+ * It provides APIs for topic management and retrieval of topic metadata and offsets.
+ * See individual methods for supported behavior.
  * <p>
  * Instances returned from the {@code create} methods of this interface are guaranteed to be thread safe.
  * However, the {@link KafkaFuture KafkaFutures} returned from request methods are executed
@@ -75,32 +77,35 @@ import org.apache.kafka.clients.admin.ListOffsetsResult;
  *     <li>The operation methods execute asynchronously.
  *     <li>Each {@code xxx} operation method returns an {@code XxxResult} class with methods which expose
  *     {@link KafkaFuture} for accessing the result(s) of the operation.
- *     <li>Typically an {@code all()} method is provided for getting the overall success/failure of the batch and a
- *     {@code values()} method provided access to each item in a request batch.
+ *     <li>Typically an {@code all()} method is provided for getting the overall success or failure of the requested
+ *     items, and a {@code values()} method provides access to the result for each item.
  *     Other methods may also be provided.
  *     <li>For synchronous behaviour use {@link KafkaFuture#get()}
  * </ul>
  * <p>
- * Here is a simple example of using an Admin client instance to create a new topic:
+ * The following example creates a TxEventQ-backed topic. Configure the database
+ * credentials in {@code ojdbc.properties} under the {@code oracle.net.tns_admin}
+ * directory before running it.
  * <pre>
  * {@code
  * Properties props = new Properties();
- * props.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
+ * props.put("security.protocol", "PLAINTEXT");
+ * props.put("bootstrap.servers", "localhost:1521");
+ * props.put("oracle.service.name", "freepdb1");
+ * props.put("oracle.net.tns_admin", ".");
  *
- * try (Admin admin = Admin.create(props)) {
- *   String topicName = "my-topic";
- *   int partitions = 12;
- *   short replicationFactor = 3;
- *   // Create a compacted topic
+ * try (Admin admin = AdminClient.create(props)) {
+ *   String topicName = "MY_TOPIC";
+ *   int partitions = 10;
+ *   short replicationFactor = 1;
  *   CreateTopicsResult result = admin.createTopics(Collections.singleton(
- *     new NewTopic(topicName, partitions, replicationFactor)
- *       .configs(Collections.singletonMap(TopicConfig.CLEANUP_POLICY_CONFIG, TopicConfig.CLEANUP_POLICY_COMPACT)));
+ *     new NewTopic(topicName, partitions, replicationFactor)));
  *
- *   // Call values() to get the result for a specific topic
+ *   // Call values() to get the result for a specific topic.
  *   KafkaFuture<Void> future = result.values().get(topicName);
  *
- *   // Call get() to block until the topic creation is complete or has failed
- *   // if creation failed the ExecutionException wraps the underlying cause.
+ *   // Call get() to wait until creation completes or fails.
+ *   // If creation fails, ExecutionException wraps the underlying cause.
  *   future.get();
  * }
  * }
@@ -108,20 +113,10 @@ import org.apache.kafka.clients.admin.ListOffsetsResult;
  *
  * <h3>Bootstrap and balancing</h3>
  * <p>
- * The {@code bootstrap.servers} config in the {@code Map} or {@code Properties} passed
- * to {@link Admin#create(Properties)} is only used for discovering the brokers in the cluster,
- * which the client will then connect to as needed.
- * As such, it is sufficient to include only two or three broker addresses to cope with the possibility of brokers
- * being unavailable.
- * <p>
- * Different operations necessitate requests being sent to different nodes in the cluster. For example
- * {@link #createTopics(Collection)} communicates with the controller, but {@link #describeTopics(Collection)}
- * can talk to any broker. When the recipient does not matter the instance will try to use the broker with the
- * fewest outstanding requests.
- * <p>
- * The client will transparently retry certain errors which are usually transient.
- * For example if the request for {@code createTopics()} get sent to a node which was not the controller
- * the metadata would be refreshed and the request re-sent to the controller.
+ * With {@code PLAINTEXT}, {@code bootstrap.servers} identifies the Oracle
+ * Database listener and {@code oracle.service.name} identifies the service.
+ * For an Oracle Wallet connection, configure {@code SSL}, {@code tns.alias},
+ * and {@code oracle.net.tns_admin} instead.
   */
 @InterfaceStability.Evolving
 public interface Admin extends org.apache.kafka.clients.admin.Admin {

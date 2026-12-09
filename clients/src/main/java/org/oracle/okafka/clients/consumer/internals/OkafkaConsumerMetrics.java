@@ -17,6 +17,9 @@ import org.apache.kafka.common.metrics.stats.Max;
 
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Registers and updates metrics owned by the consumer client.
+ */
 public class OkafkaConsumerMetrics implements AutoCloseable {
     private final MetricName lastPollMetricName;
     private final Sensor timeBetweenPollSensor;

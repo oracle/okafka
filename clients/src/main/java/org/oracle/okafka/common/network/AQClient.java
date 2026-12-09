@@ -79,6 +79,9 @@ import oracle.jdbc.OracleTypes;
  *  5. boolean isChannelReady(Node node)   
  *     Checks if a connection is already created for this node or not 
  */
+/**
+ * Provides common operations for clients that execute Kafka-style requests against Oracle Database.
+ */
 public abstract class AQClient {
 	
 	protected final Logger log ;

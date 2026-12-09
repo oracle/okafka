@@ -44,6 +44,9 @@ import oracle.jms.AQjmsFactory;
 import oracle.jms.AQjmsSession;
 import oracle.jms.AQjmsTopicConnectionFactory;
 
+/**
+ * Builds Oracle connection settings and reads database session and network information.
+ */
 public class ConnectionUtils {
 	
 	static final int CONNECTION_VALIDATION_TIMEOUT_SEC = 5;
@@ -85,6 +88,12 @@ public class ConnectionUtils {
 			return conn;
 	}
 
+	/**
+	 * Gets the network counters for the underlying Oracle JDBC connection.
+	 *
+	 * @param connection JDBC connection to inspect, which may be null
+	 * @return the connection's counters, or {@code null} if unavailable
+	 */
 	public static NetStat getNetworkStats(Connection connection) {
 		if (connection == null)
 			return null;
@@ -189,6 +198,13 @@ public class ConnectionUtils {
 		throw new IllegalArgumentException("Invalid argument provided: " + name);	
 	}
 	
+	/**
+	 * Updates a node in place with the endpoint and identity of an established session.
+	 *
+	 * @param node node to update
+	 * @param conn established Oracle JDBC connection
+	 * @throws SQLException if database session information cannot be read
+	 */
 	public static void updateNodeInfo(Node node, Connection conn) throws SQLException {
 		OracleConnection oConn = (OracleConnection) conn;
 		String instanceName = oConn.getServerSessionInfo().getProperty("INSTANCE_NAME");
@@ -436,6 +452,15 @@ public class ConnectionUtils {
 		return null; 
 	}
 	
+	/**
+	 * Looks up a topic ID by name in the current user's queues.
+	 *
+	 * @param con database connection
+	 * @param topic topic name
+	 * @return the topic ID
+	 * @throws RecordNotFoundSQLException if no queue matches the topic name
+	 * @throws SQLException if the database lookup fails
+	 */
 	public static Uuid getIdByTopic(Connection con,String topic) throws SQLException {
 		Uuid topicId;
 		String query;
@@ -463,6 +488,15 @@ public class ConnectionUtils {
 		return topicId;
 	}
 	
+	/**
+	 * Looks up a topic name by ID in the current user's queues.
+	 *
+	 * @param con database connection
+	 * @param topicId topic ID
+	 * @return the topic name
+	 * @throws RecordNotFoundSQLException if no queue matches the topic ID
+	 * @throws SQLException if the database lookup fails
+	 */
 	public static String getTopicById(Connection con, Uuid topicId) throws SQLException {
 		String topicName;
 		String query;

@@ -6,6 +6,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries the results of a consumer group delete operation.
+ */
 public class DeleteGroupsResponse extends AbstractResponse {
 
 	private final Map<String, Exception> errorMap;

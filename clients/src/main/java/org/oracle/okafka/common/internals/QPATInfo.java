@@ -9,6 +9,9 @@ import oracle.jdbc.OracleStruct;
 import oracle.jdbc.internal.ObjectData;
 import oracle.jdbc.internal.OracleTypes;
 import oracle.jpub.runtime.OracleDataMutableStruct;
+/**
+ * Maps a database partition assignment entry to its SQL representation.
+ */
 public class QPATInfo implements OracleData, OracleDataFactory, ObjectData {
 	public static final String _SQL_NAME = "SYS.AQ$_QPAT_INFO";
 	public static final int _SQL_TYPECODE = OracleTypes.STRUCT;

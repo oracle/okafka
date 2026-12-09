@@ -39,6 +39,9 @@ import org.oracle.okafka.common.errors.FeatureNotSupportedException;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
 
+/**
+ * Carries per-topic errors from a topic delete operation.
+ */
 public class DeleteTopicsResponse extends AbstractResponse {
 	private final Map<String, SQLException> topicNameErrorMap;
 	private final Map<Uuid, SQLException> topicIdErrorMap;

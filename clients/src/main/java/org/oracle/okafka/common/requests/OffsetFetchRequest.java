@@ -8,6 +8,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Identifies the group and partitions for a committed-offset lookup.
+ */
 public class OffsetFetchRequest extends AbstractRequest{
 	
 	public static final List<TopicPartition> ALL_TOPIC_PARTITIONS = null;
