@@ -152,12 +152,12 @@ import org.slf4j.Logger;
  * 
  * A Consumer can subscribe to single topic using {@link #subscribe(Collection)
  * subscribe} or {@link #subscribe(Collection, ConsumerRebalanceListener)}.
- * Consumer throws FeatureNotSupportedException exception if topic subscription
- * collection size is greater than one. Also consumers can't subscribe using
+ * The consumer throws IllegalArgumentException if the topic collection has more
+ * than one entry. Consumers cannot subscribe using
  * {@link #subscribe(Pattern) subscribe(Pattern)},
  * {@link #subscribe(Pattern, ConsumerRebalanceListener) subscribe(Pattern,
  * ConsumerRebalanceListener)}, as pattern based subscription is not supported
- * for this release. Note: Topic Name must be passed in upper case.
+ * for this release. Topic names are normalized to uppercase.
  * 
  * Membership in a consumer group is maintained dynamically: if a process fails,
  * the partitions assigned to it will be reassigned to other consumers in the
@@ -228,7 +228,6 @@ import org.slf4j.Logger;
  *         System.out.println("topic = , partition=  ,key= , value = \n"+ 		 	  	             
  *           record.topic()+ "  "+record.partition()+ "  "+record.key()+"  "+ record.value());                  
  *       }
- *       consumer.commitSync();		 	  	    	 
  *     }catch(Exception ex) {
  *        ex.printStackTrace(); 
  *     } finally {
@@ -269,15 +268,13 @@ import org.slf4j.Logger;
  * props.put("oracle.service.name", "freepdb1");
  * props.put("oracle.net.tns_admin", ".");
  * props.put("group.id", "CG1");
- * props.put("enable.auto.commit", "true");
- * props.put("auto.commit.interval.ms", "10000");
+ * props.put("enable.auto.commit", "false");
  * props.put("key.deserializer", "org.apache.kafka.common.serialization.StringDeserializer");
  * props.put("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer");
  * props.put("max.poll.records", 100);
  * KafkaConsumer<String, String> consumer = null;
  * consumer = new KafkaConsumer<String, String>(props);
  * consumer.subscribe(Arrays.asList("TXEQ"));
- * ConsumerRecords<String, String> records = null;
  * try {
  * 	final int minBatchSize = 200;
  * 	List<ConsumerRecord<String, String>> buffer = new ArrayList<>();
@@ -286,7 +283,7 @@ import org.slf4j.Logger;
  * 		for (ConsumerRecord<String, String> record : records) {
  * 			buffer.add(record);
  * 		}
- * 		if (buffer.size() <= minBatchSize) {
+ * 		if (buffer.size() >= minBatchSize) {
  * 			insertIntoDb(buffer);
  * 			consumer.commitSync();
  * 			buffer.clear();
@@ -324,15 +321,13 @@ import org.slf4j.Logger;
  * props.put("oracle.service.name", "freepdb1");
  * props.put("oracle.net.tns_admin", ".");
  * props.put("group.id", "CG1");
- * props.put("enable.auto.commit", "true");
- * props.put("auto.commit.interval.ms", "10000");
+ * props.put("enable.auto.commit", "false");
  * props.put("key.deserializer", "org.apache.kafka.common.serialization.StringDeserializer");
  * props.put("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer");
  * props.put("max.poll.records", 100);
  * KafkaConsumer<String, String> consumer = null;
  * consumer = new KafkaConsumer<String, String>(props);
  * consumer.subscribe(Arrays.asList("TXEQ"));
- * ConsumerRecords<String, String> records = null;
  * try {
  * 	List<ConsumerRecord<String, String>> buffer = new ArrayList<>();
  * 	while (true) {
@@ -365,8 +360,8 @@ import org.slf4j.Logger;
  * of the application making the call. It is the responsibility of the user to
  * ensure that multi-threaded access is properly synchronized. Un-synchronized
  * access will result in {@link ConcurrentModificationException}. For this
- * release of OKafka, {@link #wakeup()} is not supported. Invoking the api would
- * not throw FeatureNotSupportedException.
+ * release of OKafka, {@link #wakeup()} is not supported and throws
+ * {@link FeatureNotSupportedException}.
  * <p>
  */
 
@@ -689,6 +684,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	/**
 	 * Get the Oracle database connection used to consume records from Oracle
 	 * Transactional Event Queue.
+	 *
+	 * @return the JDBC connection for the consumer session
 	 */
 	public Connection getDBConnection() throws KafkaException {
 		return ((ConsumerNetworkClient) client).getDBConnection();
@@ -731,10 +728,11 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	 * <p>
 	 *
 	 * @param topics   The list of topics to subscribe to
-	 * @param listener null if not null is ignored
+	 * @param listener callback for partition assignment and revocation
 	 * @throws IllegalArgumentException If topics is null or contains null or empty
 	 *                                  elements or size of topics is greater than
-	 *                                  one.
+	 *                                  one, or if listener is null for a non-empty
+	 *                                  topic collection.
 	 */
 	@Override
 	public void subscribe(Collection<String> topics, ConsumerRebalanceListener listener) {
@@ -807,6 +805,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void subscribe(Pattern pattern, ConsumerRebalanceListener listener) {
@@ -840,6 +840,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void assign(Collection<TopicPartition> partitions) {
@@ -867,7 +869,7 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	 * @return map of topic to records since the last fetch for the subscribed list
 	 *         of topic.
 	 *
-	 * @throws org.oracle.okafka.common.KafkaException for any other unrecoverable
+	 * @throws KafkaException for any other unrecoverable
 	 *                                                 errors (e.g. errors
 	 *                                                 deserializing key/value
 	 *                                                 pairs, or any new error cases
@@ -903,7 +905,7 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	 * @return map of topic to records since the last fetch for the subscribed list
 	 *         of topic.
 	 *
-	 * @throws org.oracle.okafka.common.KafkaException for any other unrecoverable
+	 * @throws KafkaException for any other unrecoverable
 	 *                                                 errors (e.g. errors
 	 *                                                 deserializing key/value
 	 *                                                 pairs)
@@ -1285,7 +1287,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	 * completion of call.
 	 * <p>
 	 *
-	 * @throws org.oracle.okafka.common.KafkaException for any other unrecoverable
+	 * @throws DisconnectException if the database connection is lost during commit
+	 * @throws KafkaException for any other unrecoverable
 	 *                                                 errors (i.e topic doesn't
 	 *                                                 exist, session rolled back as
 	 *                                                 db shutdown).
@@ -1310,7 +1313,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	 * completion of call. This call is equivalent to commitSync().
 	 * <p>
 	 *
-	 * @throws org.oracle.okafka.common.KafkaException for any other unrecoverable
+	 * @throws DisconnectException if the database connection is lost during commit
+	 * @throws KafkaException for any other unrecoverable
 	 *                                                 errors .
 	 */
 	@Override
@@ -1332,6 +1336,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void commitSync(final Map<TopicPartition, OffsetAndMetadata> offsets) {
@@ -1340,6 +1346,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void commitSync(final Map<TopicPartition, OffsetAndMetadata> offsets, final Duration timeout) {
@@ -1357,21 +1365,18 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	}
 
 	/**
-	 * Commits messages(offsets) consumed using {@link #poll(Duration) )} since last
-	 * commit in this session.
-	 * 
-	 * Commit on session is either successfull or rollback. Commit fails only in
-	 * rare cases like shutdown. Commit failure results in rollback. If rollback
-	 * occurs then consumed messages since last commit are considered not consumed.
-	 * If process restarts after failure then it starts consuming from this rollback
-	 * position.
+	 * Commits messages (offsets) consumed using {@link #poll(Duration)} since the
+	 * last commit in this session.
 	 * <p>
-	 * Internally this is an synchronous call and blocks until either commit is
-	 * successful or rolled back. Any errors encountered are either passed to the
-	 * callback (if provided) or discarded.
+	 * If the session is rolled back, messages consumed since the last commit are
+	 * considered not consumed and may be consumed again.
 	 * <p>
-	 * 
-	 * @param callback Callback to invoke when the commit completes
+	 * Internally this is a synchronous call. Commit errors are passed to the
+	 * callback if provided; otherwise they are discarded.
+	 *
+	 * @param callback callback invoked with the result before this method returns,
+	 *                 or {@code null} to omit the callback. Commit errors are
+	 *                 reported as a {@link KafkaException}.
 	 */
 	@Override
 	public void commitAsync(OffsetCommitCallback callback) {
@@ -1389,6 +1394,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void commitAsync(final Map<TopicPartition, OffsetAndMetadata> offsets, OffsetCommitCallback callback) {
@@ -1519,11 +1526,24 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 		}
 	}
 	
+	/**
+	 * Fetches committed offsets for this consumer group.
+	 *
+	 * @param partitions partitions to look up
+	 * @return the committed offsets returned for the requested partitions
+	 */
 	@Override
 	public Map<TopicPartition, OffsetAndMetadata> committed(Set<TopicPartition> partitions) {
 		return committed(partitions, Duration.ofMillis(defaultApiTimeoutMs));
 	}
 	
+	/**
+	 * Fetches committed offsets for this consumer group.
+	 *
+	 * @param partitions partitions to look up
+	 * @param timeout time available for the lookup
+	 * @return the committed offsets returned for the requested partitions
+	 */
 	@Override
 	public Map<TopicPartition, OffsetAndMetadata> committed(Set<TopicPartition> partitions, Duration timeout) {
         acquireAndEnsureOpen();
@@ -1535,7 +1555,14 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	}
 
 	/**
-	 * Returns the next offset that this consumer would fetch for the given partition.
+	 * Returns the next offset this consumer would fetch for an assigned partition.
+	 *
+	 * @param partition assigned partition
+	 * @return the next fetch position
+	 * @throws IllegalArgumentException if the partition is null
+	 * @throws IllegalStateException if the partition is not assigned
+	 * @throws NoOffsetForPartitionException if no position or committed offset is
+	 *         available and no applicable reset strategy yields an offset
 	 */
 	@Override
 	public long position(TopicPartition partition) {
@@ -1543,7 +1570,17 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	}
 
 	/**
-	 * Returns the next offset that this consumer would fetch for the given partition.
+	 * Returns the next fetch position for an assigned partition. If the in-memory
+	 * position is unavailable, the consumer checks the committed offset and the
+	 * configured reset strategy.
+	 *
+	 * @param partition assigned partition
+	 * @param timeout time available for offset lookups
+	 * @return the next fetch position
+	 * @throws IllegalArgumentException if the partition is null
+	 * @throws IllegalStateException if the partition is not assigned
+	 * @throws NoOffsetForPartitionException if no position or committed offset is
+	 *         available and no applicable reset strategy yields an offset
 	 */
 	@Override
 	public long position(TopicPartition partition, final Duration timeout) {
@@ -1583,11 +1620,26 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 		}
 	}
 
+	/**
+	 * Fetches the committed offset for a partition.
+	 *
+	 * @param partition partition to look up
+	 * @return the committed offset, or {@code null} if no entry is returned
+	 * @throws IllegalArgumentException if the partition is null
+	 */
 	@Override
 	public OffsetAndMetadata committed(TopicPartition partition) {
 		return committed(partition, Duration.ofMillis(defaultApiTimeoutMs));
 	}
 
+	/**
+	 * Fetches the committed offset for a partition in this consumer group.
+	 *
+	 * @param partition partition to look up
+	 * @param timeout time available for the lookup
+	 * @return the committed offset, or {@code null} if no entry is returned
+	 * @throws IllegalArgumentException if the partition is null
+	 */
 	@Override
 	public OffsetAndMetadata committed(TopicPartition partition, final Duration timeout) {
 		if (partition == null)
@@ -1606,6 +1658,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * Get metadata about the partitions for a given topic.
+	 *
+	 * @throws IllegalArgumentException if the topic is null
 	 */
 	@Override
 	public List<PartitionInfo> partitionsFor(String topic) {
@@ -1614,6 +1668,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * Get metadata about the partitions for a given topic.
+	 *
+	 * @throws IllegalArgumentException if the topic is null
 	 */
 	@Override
 	public List<PartitionInfo> partitionsFor(String topic, Duration timeout) {
@@ -1630,6 +1686,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void pause(Collection<TopicPartition> partitions) {
@@ -1638,6 +1696,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void resume(Collection<TopicPartition> partitions) {
@@ -1646,6 +1706,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public Set<TopicPartition> paused() {
@@ -1653,7 +1715,11 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	}
 
 	/**
-	 * Look up offsets by timestamp using the default API timeout.
+	 * Looks up partition offsets by timestamp.
+	 *
+	 * @param timestampsToSearch target timestamp in milliseconds for each partition
+	 * @return the offsets and timestamps returned for the requested partitions
+	 * @throws IllegalArgumentException if a target timestamp is negative
 	 */
 	@Override
 	public Map<TopicPartition, OffsetAndTimestamp> offsetsForTimes(Map<TopicPartition, Long> timestampsToSearch) {
@@ -1661,7 +1727,12 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	}
 
 	/**
-	 * Look up offsets by timestamp.
+	 * Looks up partition offsets by timestamp.
+	 *
+	 * @param timestampsToSearch target timestamp in milliseconds for each partition
+	 * @param timeout time available for the lookup
+	 * @return the offsets and timestamps returned for the requested partitions
+	 * @throws IllegalArgumentException if a target timestamp is negative
 	 */
 	@Override
 	public Map<TopicPartition, OffsetAndTimestamp> offsetsForTimes(Map<TopicPartition, Long> timestampsToSearch,
@@ -1680,11 +1751,24 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 		}
 	}
 
+	/**
+	 * Looks up beginning offsets.
+	 *
+	 * @param partitions partitions to look up
+	 * @return the beginning offsets returned for the requested partitions
+	 */
 	@Override
 	public Map<TopicPartition, Long> beginningOffsets(Collection<TopicPartition> partitions) {
 		return beginningOffsets(partitions, Duration.ofMillis(defaultApiTimeoutMs));
 	}
 
+	/**
+	 * Looks up beginning offsets.
+	 *
+	 * @param partitions partitions to look up
+	 * @param timeout time available for the lookup
+	 * @return the beginning offsets returned for the requested partitions
+	 */
 	@Override
 	public Map<TopicPartition, Long> beginningOffsets(Collection<TopicPartition> partitions, Duration timeout) {
         acquireAndEnsureOpen();
@@ -1696,7 +1780,10 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	}
 
 	/**
-	 * Get the end offsets for the given partitions using the default API timeout.
+	 * Looks up end offsets.
+	 *
+	 * @param partitions partitions to look up
+	 * @return the end offsets returned for the requested partitions
 	 */
 	@Override
 	public Map<TopicPartition, Long> endOffsets(Collection<TopicPartition> partitions) {
@@ -1704,7 +1791,11 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	}
 
 	/**
-	 * Get the end offsets for the given partitions.
+	 * Looks up end offsets.
+	 *
+	 * @param partitions partitions to look up
+	 * @param timeout time available for the lookup
+	 * @return the end offsets returned for the requested partitions
 	 */
 	@Override
 	public Map<TopicPartition, Long> endOffsets(Collection<TopicPartition> partitions, Duration timeout) {
@@ -1735,7 +1826,7 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	 * @param timeUnit Not used
 	 * @throws IllegalArgumentException                If the {@code timeout} is
 	 *                                                 negative.
-	 * @throws org.oracle.okafka.common.KafkaException for any other error during
+	 * @throws KafkaException for any other error during
 	 *                                                 close
 	 *
 	 */
@@ -1752,7 +1843,7 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 	 *
 	 * @throws IllegalArgumentException                If the {@code timeout} is
 	 *                                                 negative.
-	 * @throws org.oracle.okafka.common.KafkaException for any other error during
+	 * @throws KafkaException for any other error during
 	 *                                                 close
 	 */
 	@Override
@@ -1772,6 +1863,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void wakeup() {
@@ -1874,6 +1967,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void seek(TopicPartition partition, OffsetAndMetadata offsetAndMetadata) {
@@ -1892,6 +1987,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void enforceRebalance() {
@@ -1900,6 +1997,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public void enforceRebalance(String reason) {
@@ -1908,6 +2007,8 @@ public class KafkaConsumer<K, V> implements Consumer<K, V> {
 
 	/**
 	 * This method is not yet supported.
+	 *
+	 * @throws FeatureNotSupportedException always
 	 */
 	@Override
 	public Uuid clientInstanceId(Duration timeout) {

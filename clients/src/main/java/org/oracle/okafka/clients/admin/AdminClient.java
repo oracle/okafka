@@ -30,9 +30,9 @@ import java.util.Properties;
 import org.apache.kafka.common.annotation.InterfaceStability;
 
 /**
-  * The administrative client for Transactional Event Queues(TXEQ), which supports managing and inspecting topics.
- * For this release only creation of topic(s) and deletion of topic(s) is supported.
- * A topic can be created by invoking {@code #createTopics(Collection)} and deleted by invoking {@code #deleteTopics(Collection)} method.
+ * The administrative client for Oracle Transactional Event Queues (TxEventQ).
+ * It provides APIs for topic management and retrieval of topic metadata and offsets.
+ * See individual methods for supported behavior.
  * <p>
  * Topic can be created with following configuration. 
  * <p>

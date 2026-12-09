@@ -11,6 +11,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Identifies the topic for a consumer subscription.
+ */
 public class SubscribeRequest extends AbstractRequest {
 public static class Builder extends AbstractRequest.Builder<SubscribeRequest> {
 		private final String topic;

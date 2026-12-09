@@ -7,6 +7,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries offset lookup criteria keyed by topic and partition.
+ */
 public class ListOffsetsRequest extends AbstractRequest {
 
 	public static final long EARLIEST_TIMESTAMP = -2L;

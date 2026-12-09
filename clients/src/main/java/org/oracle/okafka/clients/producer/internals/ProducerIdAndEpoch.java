@@ -26,6 +26,9 @@ package org.oracle.okafka.clients.producer.internals;
 import static org.apache.kafka.common.record.RecordBatch.NO_PRODUCER_EPOCH;
 import static org.apache.kafka.common.record.RecordBatch.NO_PRODUCER_ID;
 
+/**
+ * Stores a producer ID and its epoch.
+ */
 class ProducerIdAndEpoch {
     static final ProducerIdAndEpoch NONE = new ProducerIdAndEpoch(NO_PRODUCER_ID, NO_PRODUCER_EPOCH);
 

@@ -38,6 +38,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries topic definitions and options for a topic creation operation.
+ */
 public class CreateTopicsRequest extends AbstractRequest {
     public static final class TopicDetails {
         public final int numPartitions;

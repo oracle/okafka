@@ -23,6 +23,9 @@
  */
 package org.oracle.okafka.common.requests;
 
+/**
+ * Represents the isolation-level identifiers used by request and configuration code.
+ */
 public enum IsolationLevel {
     READ_UNCOMMITTED((byte) 0), READ_COMMITTED((byte) 1);
 

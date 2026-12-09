@@ -36,6 +36,9 @@ import org.apache.kafka.common.Uuid;
 import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 
+/**
+ * Specifies the topics for which cluster or partition metadata is requested.
+ */
 public class MetadataRequest extends AbstractRequest {
 	public static class Builder extends AbstractRequest.Builder<MetadataRequest> {
 		private static final List<String> ALL_TOPICS = null;

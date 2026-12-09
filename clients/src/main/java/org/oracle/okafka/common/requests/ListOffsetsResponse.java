@@ -8,6 +8,9 @@ import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.errors.FeatureNotSupportedException;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries the results of an offset lookup.
+ */
 public class ListOffsetsResponse extends AbstractResponse {
 	final Map<String, List<ListOffsetsPartitionResponse>> offsetPartitionResponseMap;
 	private Exception exception;

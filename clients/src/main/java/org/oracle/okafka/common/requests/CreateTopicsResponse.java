@@ -37,6 +37,9 @@ import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.errors.FeatureNotSupportedException;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries topic identifiers and per-topic errors from a topic creation operation.
+ */
 public class CreateTopicsResponse extends AbstractResponse {
     final Map<String, Exception> errors;
     final Map<String, Uuid> topicIdMap;

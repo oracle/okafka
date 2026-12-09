@@ -22,6 +22,9 @@ import org.oracle.okafka.common.network.AQClient;
 import org.oracle.okafka.common.requests.CreateTopicsRequest.TopicDetails;
 import org.slf4j.Logger;
 
+/**
+ * Creates the database queues that back OKafka topics.
+ */
 public class CreateTopics {
 
 	private static void setQueueParameter(Connection jdbcConn, String topic, String paraName, int paraValue) throws SQLException 

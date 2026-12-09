@@ -14,6 +14,9 @@ import org.apache.kafka.common.metrics.Metrics;
 import org.apache.kafka.common.metrics.Sensor;
 import org.apache.kafka.common.metrics.stats.CumulativeSum;
 
+/**
+ * Registers metrics for operations performed by the producer client.
+ */
 public class OkafkaProducerMetrics implements AutoCloseable{
 	 public static final String GROUP = "producer-metrics";
 	    private static final String FLUSH = "flush";

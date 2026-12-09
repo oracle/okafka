@@ -11,6 +11,9 @@ import org.apache.kafka.clients.consumer.ConsumerRebalanceListener;
 import org.apache.kafka.common.TopicPartition;
 import java.util.Collection;
 
+/**
+ * Provides empty callbacks for subscriptions without a rebalance listener.
+ */
 public class NoOpConsumerRebalanceListener implements ConsumerRebalanceListener{
 	
 	@Override

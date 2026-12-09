@@ -12,6 +12,9 @@ import org.apache.kafka.common.protocol.Errors;
 import org.apache.kafka.common.utils.LogContext;
 import org.slf4j.Logger;
 
+/**
+ * Carries session and group information returned by a group join.
+ */
 public class JoinGroupResponse extends AbstractResponse {
     private Map<String, SessionData> sessionData;
     private List<PartitionData> partitions;

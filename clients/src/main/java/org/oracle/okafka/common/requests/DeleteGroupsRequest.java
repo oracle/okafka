@@ -5,6 +5,9 @@ import java.util.List;
 import org.apache.kafka.common.protocol.ApiMessage;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Identifies the consumer groups targeted by a delete operation.
+ */
 public class DeleteGroupsRequest extends AbstractRequest {
 	private final List<String> groups;
 	

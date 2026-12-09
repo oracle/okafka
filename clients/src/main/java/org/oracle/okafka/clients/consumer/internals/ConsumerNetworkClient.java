@@ -113,6 +113,10 @@ import org.slf4j.Logger;
 import oracle.jms.AQjmsBytesMessage;
 import org.oracle.okafka.common.utils.ConnectionUtils;
 
+/**
+ * Coordinates consumer operations with the underlying network client.
+ * It handles consumer requests and session selection.
+ */
 public class ConsumerNetworkClient {
 	private static final int MAX_POLL_TIMEOUT_MS = 5000;
 	private final Logger log;

@@ -158,8 +158,10 @@ public class ConsumerConfig extends AbstractConfig {
      * <code>auto.offset.reset</code>
      */
     public static final String AUTO_OFFSET_RESET_CONFIG = "auto.offset.reset";
-    public static final String AUTO_OFFSET_RESET_DOC = "What to do when there is no initial offset in TEQ or if the current offset does not exist any more on the server (e.g. because that data has been deleted): <ul><li>earliest: automatically reset the offset to the earliest offset<li>latest: automatically reset the offset to the latest offset</li><li>none: throw exception to the consumer if no previous offset is found for the consumer's group</li><li>anything else: throw exception to the consumer.</li></ul>"+
-                                                       "This property is not yet supported.";
+    public static final String AUTO_OFFSET_RESET_DOC = "The offset reset strategy for the consumer. "
+            + "For a new consumer group, <code>earliest</code> requests the earliest offset, "
+            + "<code>latest</code> uses the latest position, and <code>none</code> reports an error "
+            + "when no previous group offset is found. The default is <code>latest</code>.";
 
     /**
      * <code>fetch.min.bytes</code>

@@ -5,6 +5,9 @@ import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.internals.SessionData;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries session information used to join a consumer group.
+ */
 public class JoinGroupRequest extends AbstractRequest {
 	
 	public static class Builder extends AbstractRequest.Builder<JoinGroupRequest> {

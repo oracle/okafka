@@ -2,6 +2,9 @@ package org.oracle.okafka.common.internals;
 
 import org.apache.kafka.common.TopicPartition;
 
+/**
+ * Carries database partition assignment information between the consumer and TxEventQ.
+ */
 public class PartitionData {
 	private TopicPartition topicPartition;
 	private int queueId;
