@@ -79,7 +79,7 @@ end;
 `OKafka` uses JDBC(thin driver) connection to connect to Oracle Database instance using any one of two security protocols.
 
 1. PLAINTEXT
-2. SSL
+2. TLS (SSL is also accepted as an alias)
 
 1.PLAINTEXT: In this protocol a JDBC connection is setup by providing username and password in plain text in ojdbc.properties file. To use PLAINTEXT protocol user must provide following properties through application.
 
@@ -97,10 +97,10 @@ user(in lowercase)=DatabaseUserName
 password(in lowercase)=Password
 ```
 
-2.SSL: This protocol requires that, while connecting to Oracle Database, the JDBC driver authenticates database user using Oracle Wallet or Java KeyStore(JKS) files. This protocol is typically used to o connect to Oracle database 23ai instance in Oracle Autonomous cloud. To use this protocol `Okafka` application must specify following properties.
+2.TLS: This protocol requires that, while connecting to Oracle Database, the JDBC driver authenticates database user using Oracle Wallet or Java KeyStore(JKS) files. To use this protocol `Okafka` application must specify following properties.
 
 ```text
-security.protocol = "SSL"
+security.protocol = "TLS"
 oracle.net.tns_admin = "location containing Oracle Wallet, tnsname.ora and ojdbc.properties file"
 tns.alias = "alias of connection string in tnsnames.ora"
 ```
