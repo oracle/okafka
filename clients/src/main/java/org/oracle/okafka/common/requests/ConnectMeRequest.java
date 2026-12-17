@@ -4,6 +4,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Identifies the queue and consumer group for a preferred-instance lookup.
+ */
 public class ConnectMeRequest extends AbstractRequest  {
 	
 	private String schemaName;

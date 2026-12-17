@@ -7,6 +7,9 @@ import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.errors.FeatureNotSupportedException;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries per-topic outcomes for partition creation requests.
+ */
 public class CreatePartitionsResponse  extends AbstractResponse  {
 	private final Map<String, Exception> createPartitionTopicResult;
 	private Exception exception;

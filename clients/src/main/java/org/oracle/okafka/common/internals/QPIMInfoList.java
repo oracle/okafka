@@ -7,6 +7,9 @@ import oracle.jdbc.OracleData;
 import oracle.jdbc.OracleDataFactory;
 import oracle.jdbc.internal.OracleTypes;
 import oracle.jpub.runtime.OracleDataMutableArray;
+/**
+ * Maps a collection of database partition instance entries to a SQL array.
+ */
 public class QPIMInfoList implements OracleData, OracleDataFactory {
     public static final String _SQL_NAME = "SYS.AQ$_QPIM_INFO_LIST";
     public static final int _SQL_TYPECODE = OracleTypes.ARRAY;

@@ -7,6 +7,9 @@ import org.oracle.okafka.common.protocol.ApiKeys;
 import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.protocol.Errors;
 
+/**
+ * Represents the outcome of an internal consumer group listing.
+ */
 public class ListGroupsResponse extends AbstractResponse{
 	
 	private final List<String> groupNames;

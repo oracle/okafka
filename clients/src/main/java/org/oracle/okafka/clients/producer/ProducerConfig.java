@@ -171,10 +171,10 @@ public class ProducerConfig extends AbstractConfig {
 			+ " values are <code>none</code>, <code>gzip</code>, <code>snappy</code>, or <code>lz4</code>. "
 			+ "Compression is of full batches of data, so the efficacy of batching will also impact the compression ratio (more batching means better compression). This property is ot yet supported.";
 
-	/** <code>metrics.sample.window.ms</code> (This property is not yet supported)*/
+	/** Time window for each producer metrics sample, in milliseconds. */
 	public static final String METRICS_SAMPLE_WINDOW_MS_CONFIG = CommonClientConfigs.METRICS_SAMPLE_WINDOW_MS_CONFIG;
 
-	/** <code>metrics.num.samples</code> (This property is not yet supported)*/
+	/** Number of samples maintained for producer metrics. */
 	public static final String METRICS_NUM_SAMPLES_CONFIG = CommonClientConfigs.METRICS_NUM_SAMPLES_CONFIG;
 
 	/**
@@ -182,7 +182,7 @@ public class ProducerConfig extends AbstractConfig {
 	 */
 	public static final String METRICS_RECORDING_LEVEL_CONFIG = CommonClientConfigs.METRICS_RECORDING_LEVEL_CONFIG;
 
-	/** <code>metric.reporters</code> (This property is not yet supported)*/
+	/** Metrics reporter classes configured for the producer. */
 	public static final String METRIC_REPORTER_CLASSES_CONFIG = CommonClientConfigs.METRIC_REPORTER_CLASSES_CONFIG;
 
 	/** <code>max.in.flight.requests.per.connection</code> (This property is not yet supported)*/
@@ -211,9 +211,14 @@ public class ProducerConfig extends AbstractConfig {
 	public static final String PARTITIONER_CLASS_CONFIG = "partitioner.class";
 	private static final String PARTITIONER_CLASS_DOC = "Partitioner class that implements the <code>org.oracle.okafka.clients.producer.Partitioner</code> interface.";
 
-	/** <code>request.timeout.ms</code> (This property is not yet supported)*/
+	/**
+	 * Request timeout in milliseconds. The producer uses this value when
+	 * validating the delivery timeout; it is not a guaranteed deadline for an AQ
+	 * or JDBC publish call.
+	 */
 	public static final String REQUEST_TIMEOUT_MS_CONFIG = CommonClientConfigs.REQUEST_TIMEOUT_MS_CONFIG;
-	private static final String REQUEST_TIMEOUT_MS_DOC = CommonClientConfigs.REQUEST_TIMEOUT_MS_DOC;
+	private static final String REQUEST_TIMEOUT_MS_DOC = "Request timeout in milliseconds. The producer uses this value "
+			+ "when validating delivery.timeout.ms against linger.ms. It is not a guaranteed timeout for an AQ or JDBC publish call.";
 
 
 	/** <code>interceptor.classes</code> */
@@ -222,14 +227,15 @@ public class ProducerConfig extends AbstractConfig {
 			+ "Implementing the <code>org.oracle.okafka.clients.producer.ProducerInterceptor</code> interface allows you to intercept (and possibly mutate) the records "
 			+ "received by the producer before they are published to the Kafka cluster. By default, there are no interceptors.";
 
-	/** <code>enable.idempotence</code> (This property is not yet supported)*/
+	/**
+	 * Enables idempotence to help prevent duplicate messages during producer retries.
+	 */
 	public static final String ENABLE_IDEMPOTENCE_CONFIG = "enable.idempotence";
-	public static final String ENABLE_IDEMPOTENCE_DOC = "When set to 'true', the producer will ensure that exactly one copy of each message is written in the stream. If 'false', producer "
-			+ "retries due to broker failures, etc., may write duplicates of the retried message in the stream. "
-			+ "Note that enabling idempotence requires <code>" + MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION + "</code> to be less than or equal to 5, "
-			+ "<code>" + RETRIES_CONFIG + "</code> to be greater than 0 and " + ACKS_CONFIG + " must be 'all'. If these values "
-			+ "are not explicitly set by the user, suitable values will be chosen. If incompatible values are set, "
-			+ "a ConfigException will be thrown. This property is not yet supported.";
+	public static final String ENABLE_IDEMPOTENCE_DOC = "When true, the producer checks for previously published records when recovering from an uncertain publish outcome, "
+			+ "helping avoid duplicates from internal retries. It does not deduplicate application-level resends. "
+			+ "For a nontransactional producer, the sender rejects <code>" + MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION + "</code> values greater than 5 "
+			+ "and a <code>" + RETRIES_CONFIG + "</code> value of 0. This validation does not configure a per-connection request limit. "
+			+ "When retries is not explicitly configured, the sender uses Integer.MAX_VALUE.";
 
 	/** <code> transaction.timeout.ms (This property is not yet supported)</code> */
 	public static final String TRANSACTION_TIMEOUT_CONFIG = "transaction.timeout.ms";

@@ -39,6 +39,9 @@ import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.errors.FeatureNotSupportedException;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Returns dequeued AQ messages and fetch status to the consumer.
+ */
 public class FetchResponse extends AbstractResponse {
 	private final String topic;
 	private final List<AQjmsBytesMessage> messages;

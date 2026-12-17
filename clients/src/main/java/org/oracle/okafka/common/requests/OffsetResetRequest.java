@@ -14,6 +14,9 @@ import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Identifies consumer partitions and the requested reset positions.
+ */
 public class OffsetResetRequest extends AbstractRequest {
 	
 	public static class Builder extends AbstractRequest.Builder<OffsetResetRequest> {

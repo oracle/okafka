@@ -12,6 +12,9 @@ import java.util.HashMap;
 
 import org.oracle.okafka.clients.admin.TopicDescription;
 
+/**
+ * Holds database queue parameters that affect how OKafka handles a topic.
+ */
 public class TopicTeqParameters {
 
 	int keyBased;

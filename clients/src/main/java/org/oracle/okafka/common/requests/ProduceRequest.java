@@ -40,6 +40,9 @@ import org.apache.kafka.common.requests.AbstractResponse;
 import org.oracle.okafka.common.requests.AbstractRequest;
 import org.oracle.okafka.common.utils.MessageIdConverter.OKafkaOffset;
 
+/**
+ * Carries a batch of serialized records for publication to a topic partition.
+ */
 public class ProduceRequest extends AbstractRequest{
 	//private Map<String, Map<TopicPartition, MemoryRecords>> produceRecordsByTopic;
 	private final short acks;

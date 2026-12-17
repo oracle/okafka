@@ -7,6 +7,9 @@ import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.internals.SessionData;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries the outcome of synchronizing consumer group assignments.
+ */
 public class SyncGroupResponse extends AbstractResponse {
 	private SessionData sessionData;
 	private int version;

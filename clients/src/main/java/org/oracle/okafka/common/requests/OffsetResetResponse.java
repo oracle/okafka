@@ -14,6 +14,9 @@ import org.apache.kafka.common.protocol.Errors;
 import org.oracle.okafka.common.errors.FeatureNotSupportedException;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries the outcomes of resetting consumer partition positions.
+ */
 public class OffsetResetResponse extends AbstractResponse {
 	private final Map<TopicPartition, Exception> offsetResetResponse;
 	private final Exception exception ;

@@ -10,7 +10,7 @@ package org.oracle.okafka.common.errors;
 import org.oracle.okafka.common.AQException;
 
 /** 
- * This exception indicates  that client has received invalid message id from server.
+ * Indicates that a message ID being converted has an invalid format.
  * 
  * @author srkarre
  *

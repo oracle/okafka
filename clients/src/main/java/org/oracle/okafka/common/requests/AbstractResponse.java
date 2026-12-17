@@ -31,6 +31,9 @@ package org.oracle.okafka.common.requests;
 
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Base for results returned by Oracle-backed request handlers.
+ */
 public abstract class AbstractResponse extends org.apache.kafka.common.requests.AbstractResponse {
 	ApiKeys apiKey;
 			

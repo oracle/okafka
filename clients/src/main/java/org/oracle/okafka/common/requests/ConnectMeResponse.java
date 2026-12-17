@@ -12,6 +12,9 @@ import org.oracle.okafka.common.errors.FeatureNotSupportedException;
 import org.oracle.okafka.common.network.AQClient;
 import org.oracle.okafka.common.protocol.ApiKeys;
 
+/**
+ * Carries database listener and instance information returned by a preferred-instance lookup.
+ */
 public class ConnectMeResponse extends AbstractResponse {
 
 	class DBListener {

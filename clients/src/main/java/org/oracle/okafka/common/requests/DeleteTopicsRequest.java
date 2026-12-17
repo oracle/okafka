@@ -37,6 +37,9 @@ import org.apache.kafka.common.Uuid;
 import org.apache.kafka.common.protocol.ApiMessage;
 import org.apache.kafka.common.requests.AbstractResponse;
 
+/**
+ * Identifies the topics targeted by a delete operation.
+ */
 public class DeleteTopicsRequest extends AbstractRequest {
    
     private final Set<String> topics;
