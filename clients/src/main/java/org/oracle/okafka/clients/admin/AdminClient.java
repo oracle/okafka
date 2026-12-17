@@ -54,7 +54,7 @@ public abstract class AdminClient implements Admin {
     	if(bootStrap== null)
     	{
     		String secProtocol = props.getProperty(AdminClientConfig.SECURITY_PROTOCOL_CONFIG);
-    		if(secProtocol != null && secProtocol.equalsIgnoreCase("SSL")) {
+			if(secProtocol != null && (secProtocol.equalsIgnoreCase("TLS") || secProtocol.equalsIgnoreCase("SSL"))) {
     			// Connect using Oracle Wallet and tnsnames.ora. 
     			// User does not need to know the database host ip and port.
     			props.setProperty(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, DUMMY_BOOTSTRAP);
@@ -75,7 +75,7 @@ public abstract class AdminClient implements Admin {
     	if(bootStrap == null)
     	{
     		String setSecProtocol = (String)conf.get(AdminClientConfig.SECURITY_PROTOCOL_CONFIG);
-    		if(setSecProtocol != null && setSecProtocol.equalsIgnoreCase("SSL")) 
+			if(setSecProtocol != null && (setSecProtocol.equalsIgnoreCase("TLS") || setSecProtocol.equalsIgnoreCase("SSL")))
     		{
     			// Connect using Wallet and TNSNAMES.ora. 
     			// User does not need to know the database host ip and port.
